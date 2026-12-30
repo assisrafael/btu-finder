@@ -489,8 +489,8 @@ A size existing in this table does not mean a unit is sold at that voltage. Some
 ### 6.2 Rule [A]
 
 1. Use only manufacturers' figures for cooling-only units where the manual separates them.
-2. Where manuals differ, take the one with the thickest wire, then the largest breaker. The breaker and the manual's wire come from the same column.
-3. The suggested wire is never below **2.5 mm²**, the minimum for power circuits with copper conductors in fixed installations [PRY]. The 1.5 mm² that some manuals list is for their short flexible cable near the unit, not for the circuit from the panel [A].
+2. First, raise every printed wire below **2.5 mm²** to 2.5 mm², the minimum for power circuits with copper conductors in fixed installations [PRY]. The 1.5 mm² that some manuals list is for their short flexible cable near the unit, not for the circuit from the panel [A].
+3. Then, where manuals differ, take the thickest wire after rule 2 and, among manuals with that wire, the largest breaker. The breaker and wire come from the same column.
 4. Each unit has its own circuit and breaker [CON].
 5. A size and voltage with no sourced figure shows **no number**. The app says: "No reliable figure for this size at this voltage. Ask an electrician and check the maker's manual." [A]
 6. When no size is recommended (above 60,000 BTU/h), no electrical guidance is shown.
@@ -504,7 +504,7 @@ Breaker in amperes (A), wire in mm². "Not available" means no sourced figure wa
 
 | Size (BTU/h) | 127 V | 220 V | 380 V | Source of the figure |
 |---:|---|---|---|---|
-| 9,000 | not available | 10 A, 2.5 mm² | not available | [EL2] [EL3] [ELC]; wire [PRY] |
+| 9,000 | not available | 10 A, 2.5 mm² | not available | [EL2] [EL3] [ELC] [CON]; minimum wire [PRY] |
 | 12,000 | 16 A, 2.5 mm² | 13 A, 2.5 mm² | not available | 127 V [ELC]; 220 V [EL2]; wire [PRY] |
 | 18,000 | not available | 20 A, 2.5 mm² | not available | [EL2] |
 | 22,000 | not available | 20 A, 4.0 mm² | not available | [CON] |
@@ -543,9 +543,9 @@ Cooling-only units at 220 V, as printed (breaker, wire). This is why the figures
 
 | Example | Size | Voltage | Shown |
 |---|---:|---|---|
-| E1 | 9,000 | 220 V | 10 A, 2.5 mm² (manuals list 1.5; raised by rule 3) |
+| E1 | 9,000 | 220 V | 10 A, 2.5 mm² (the Elgin manuals list 1.5, raised by rule 2; [CON] lists 2.5) |
 | E2 | 12,000 | 127 V | 16 A, 2.5 mm² |
-| E3 | 30,000 | 220 V | 25 A, 4.0 mm² ([EL2] chosen over [EL3] by rule 2) |
+| E3 | 30,000 | 220 V | 25 A, 4.0 mm² ([EL2] chosen over [EL3] by rule 3) |
 | E4 | 9,000 | 127 V | not available |
 | E5 | 55,000 | 220 V | not available |
 | E6 | 48,000 | 380 V | not available |
