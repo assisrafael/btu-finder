@@ -5,6 +5,7 @@ import { Cost } from './cost.tsx';
 import { Electrical } from './electrical.tsx';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber } from './numbers.ts';
+import { reportMessages } from './report.messages.ts';
 import { resultMessages } from './result.messages.ts';
 import type { FactorId, Room } from './room.ts';
 import { Actions, Button } from './ui/button.tsx';
@@ -19,6 +20,7 @@ type Props = {
   room: Room;
   onRoomChange: (room: Room) => void;
   onBack: () => void;
+  onReport: () => void;
   /** Absent when the room is already at the detailed level. */
   onRefine?: (() => void) | undefined;
   /** Shown after the figures, above the buttons. */
@@ -32,11 +34,13 @@ export function Result({
   room,
   onRoomChange,
   onBack,
+  onReport,
   onRefine,
   children,
 }: Props) {
   const { language } = useLanguage();
   const text = useMessages(resultMessages);
+  const reportText = useMessages(reportMessages);
   const heading = useRef<HTMLHeadingElement>(null);
   const need = `${text.need}: ${formatNumber(total, language)} BTU/h`;
 
@@ -77,6 +81,9 @@ export function Result({
       {children}
       <Actions>
         {onRefine && <Button onClick={onRefine}>{text.refine}</Button>}
+        <Button variant="secondary" onClick={onReport}>
+          {reportText.open}
+        </Button>
         <Button variant="secondary" onClick={onBack}>
           {text.back}
         </Button>
