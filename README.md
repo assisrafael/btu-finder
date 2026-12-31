@@ -3,7 +3,7 @@
 Air conditioner sizing calculator for homeowners and installers in Brazil: BTU capacity, running
 cost and electrical guidance.
 
-For now the app only shows its name and what it is for; the calculator is not built yet.
+For now the app shows a preview of its controls; the calculator is not built yet.
 
 Everything runs in the browser: there is no server, account or analytics.
 
@@ -24,6 +24,12 @@ pnpm preview    # serve the built files at http://localhost:4173/btu-finder/
 pnpm check      # formatting, code style, types, tests and build (what CI runs)
 pnpm format     # fix formatting
 ```
+
+## Style
+
+Shared controls are in `src/ui/`, and styles and colours in `src/app.css`; the theme follows the
+device. The font is [Nunito](https://github.com/googlefonts/nunito) (Latin subset), served from
+`public/fonts/` under the [SIL Open Font License](public/fonts/OFL.txt).
 
 ## Publish
 
