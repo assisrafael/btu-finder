@@ -221,17 +221,53 @@ button {
   outline-offset: 2px;
 }
 
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.result-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* Focused by the app, to be read out: it is not a control. */
+.result-title:focus {
+  outline: none;
+}
+
+.result-size,
+.result-need,
+.result-note {
+  margin: 0;
+}
+
+.result-size {
+  font-weight: 800;
+}
+
+.result-size strong {
+  display: block;
+  font-size: clamp(3rem, 17vw, 5rem);
+  line-height: 1.1;
+}
+
+.result-need {
+  font-weight: 600;
+}
+
+.result-note {
+  font-size: 0.875rem;
+}
+
 .actions {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   margin-top: auto;
-}
-
-.status {
-  margin: 0;
-  color: var(--secondary);
-  text-align: center;
 }
 
 .button {

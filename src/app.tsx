@@ -1,32 +1,60 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { LanguageSwitch } from './language-switch.tsx';
-import { translateNumber } from './numbers.ts';
-import { Actions, Button } from './ui/button.tsx';
-import { Card } from './ui/card.tsx';
-import { Field } from './ui/field.tsx';
+import { Result } from './result.tsx';
+import { NEW_ROOM, quickResult, translateRoom } from './room.ts';
+import { RoomForm } from './room.tsx';
 import { Header } from './ui/header.tsx';
-import { Segmented } from './ui/segmented.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
-// A preview of the controls: the quick estimate replaces it.
+// Marks the history entry of the result, so the device's back button returns to the form.
+const onResultEntry = () => Boolean((history.state as { result?: boolean } | null)?.result);
+
 export function App() {
   const { language, setLanguage } = useLanguage();
   const text = useMessages(appMessages);
-  const [area, setArea] = useState('');
-  const [strongSun, setStrongSun] = useState<'no' | 'yes'>('no');
+  const [room, setRoom] = useState(NEW_ROOM);
   const [asked, setAsked] = useState(false);
+  const [showing, setShowing] = useState(false);
+  // Counts presses of the main button, to move to the first refused field on each.
+  const [refusals, setRefusals] = useState(0);
+  const result = quickResult(room, language);
 
-  // What was typed is rewritten for the new language, so it keeps meaning the same number.
+  useEffect(() => {
+    // A reload empties the form, so a result entry left from before no longer has a result.
+    history.replaceState(null, '');
+    const follow = () => setShowing(onResultEntry());
+    window.addEventListener('popstate', follow);
+    return () => window.removeEventListener('popstate', follow);
+  }, []);
+
+  useLayoutEffect(() => {
+    document.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+  }, [refusals]);
+
   function changeLanguage(next: Language) {
-    setArea(translateNumber(area, language, next));
+    setRoom(translateRoom(room, language, next));
     setLanguage(next);
   }
 
+  function submit() {
+    setAsked(true);
+    if (!result.ok) {
+      setRefusals(refusals + 1);
+      return;
+    }
+    history.pushState({ result: true }, '');
+    setShowing(true);
+  }
+
+  function back() {
+    setShowing(false);
+    if (onResultEntry()) history.back();
+  }
+
   function clear() {
-    setArea('');
-    setStrongSun('no');
+    setRoom(NEW_ROOM);
     setAsked(false);
   }
 
@@ -35,27 +63,17 @@ export function App() {
       <UpdateNotice />
       <LanguageSwitch legend={text.language} onChange={changeLanguage} />
       <Header kicker={text.kicker} title="BTU Finder" />
-      <Card>
-        <Field label={text.area} value={area} onInput={setArea} inputMode="decimal" />
-        <Segmented
-          legend={text.strongSun}
-          options={[
-            { value: 'no', label: text.no },
-            { value: 'yes', label: text.yes },
-          ]}
-          value={strongSun}
-          onChange={setStrongSun}
+      {showing && result.ok ? (
+        <Result total={result.total} size={result.size} onBack={back} />
+      ) : (
+        <RoomForm
+          room={room}
+          onChange={setRoom}
+          invalid={asked && !result.ok ? result.invalid : []}
+          onSubmit={submit}
+          onClear={clear}
         />
-      </Card>
-      <Actions>
-        <p class="status" role="status">
-          {asked && text.unavailable}
-        </p>
-        <Button onClick={() => setAsked(true)}>{text.calculate}</Button>
-        <Button variant="secondary" onClick={clear}>
-          {text.clear}
-        </Button>
-      </Actions>
+      )}
     </main>
   );
 }

@@ -1,0 +1,36 @@
+import { defineMessages } from './i18n.tsx';
+
+export const roomMessages = defineMessages({
+  'pt-BR': {
+    area: 'Área do ambiente (m²)',
+    people: 'Quantas pessoas costumam ficar no ambiente?',
+    devices: 'Quantos aparelhos eletrônicos são usados com frequência (TV, computador, videogame)?',
+    strongSun: 'Bate sol forte no ambiente, geralmente à tarde?',
+    no: 'Não',
+    yes: 'Sim',
+    areaMissing: 'Informe a área do ambiente.',
+    areaInvalid: 'Use um número de 2 a 200, com no máximo uma casa decimal.',
+    peopleMissing: 'Informe o número de pessoas.',
+    peopleInvalid: 'Use um número inteiro de 1 a 30.',
+    devicesMissing: 'Informe o número de aparelhos (pode ser 0).',
+    devicesInvalid: 'Use um número inteiro de 0 a 20.',
+    calculate: 'Calcular',
+    clear: 'Limpar',
+  },
+  en: {
+    area: 'Room area (m²)',
+    people: 'How many people are usually in the room?',
+    devices: 'How many electronic devices are in frequent use (TV, computer, video game)?',
+    strongSun: 'Does strong sun reach the room, typically in the afternoon?',
+    no: 'No',
+    yes: 'Yes',
+    areaMissing: 'Enter the room area.',
+    areaInvalid: 'Use a number from 2 to 200, with at most one decimal.',
+    peopleMissing: 'Enter the number of people.',
+    peopleInvalid: 'Use a whole number from 1 to 30.',
+    devicesMissing: 'Enter the number of devices (it can be 0).',
+    devicesInvalid: 'Use a whole number from 0 to 20.',
+    calculate: 'Calculate',
+    clear: 'Clear',
+  },
+});

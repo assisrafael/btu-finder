@@ -3,13 +3,15 @@ import type { ComponentChildren } from 'preact';
 type Props = {
   /** `primary` is the screen's main action (filled); `secondary` is outlined. */
   variant?: 'primary' | 'secondary';
+  /** `submit` sends the form the button is in. */
+  type?: 'button' | 'submit';
   onClick?: () => void;
   children: ComponentChildren;
 };
 
-export function Button({ variant = 'primary', onClick, children }: Props) {
+export function Button({ variant = 'primary', type = 'button', onClick, children }: Props) {
   return (
-    <button type="button" class={`button button-${variant}`} onClick={onClick}>
+    <button type={type} class={`button button-${variant}`} onClick={onClick}>
       {children}
     </button>
   );
