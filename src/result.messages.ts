@@ -26,6 +26,7 @@ export const resultMessages = defineMessages({
       lighting: 'Iluminação',
       equipment: 'Equipamentos',
       climate: 'Clima',
+      airRenewal: 'Renovação de ar',
     },
   },
   en: {
@@ -53,6 +54,7 @@ export const resultMessages = defineMessages({
       lighting: 'Lighting',
       equipment: 'Equipment',
       climate: 'Climate',
+      airRenewal: 'Air renewal',
     },
   },
 });

@@ -1,4 +1,5 @@
 import { VOLTAGES } from './calc/electrical.ts';
+import { fullMessages } from './full.messages.ts';
 import { languages, type Language } from './i18n.tsx';
 import { roomMessages } from './room.messages.ts';
 import type { Room } from './room.ts';
@@ -38,6 +39,7 @@ const oneOf = (labels: object) => (value: unknown) =>
 
 // The choices a question offers are those it has a label for.
 const choices = roomMessages.en;
+const fullChoices = fullMessages.en;
 
 const isWindow = (value: unknown) =>
   isData(value) &&
@@ -48,7 +50,7 @@ const isWindow = (value: unknown) =>
 function isRoom(value: unknown): boolean {
   if (!isData(value)) return false;
   return (
-    (value.level === 'quick' || value.level === 'detailed') &&
+    (value.level === 'quick' || value.level === 'detailed' || value.level === 'full') &&
     [value.area, value.people, value.devices].every(isText) &&
     typeof value.strongSun === 'boolean' &&
     [
@@ -69,6 +71,17 @@ function isRoom(value: unknown): boolean {
     optional(value.activity, oneOf(choices.activities)) &&
     optional(value.roomUse, oneOf(choices.roomUses)) &&
     optional(value.climate, oneOf(choices.climates)) &&
+    // A city that is not listed is refused by the calculation, which leaves the room readable.
+    optional(value.city, isText) &&
+    optional(
+      value.wallDirections,
+      (list) => Array.isArray(list) && list.every(oneOf(choices.orientations)),
+    ) &&
+    optional(value.wallMaterial, oneOf(fullChoices.wallMaterials)) &&
+    optional(value.wallColour, oneOf(fullChoices.wallColours)) &&
+    optional(value.underRoof, oneOf(fullChoices.underRoofs)) &&
+    optional(value.roofColour, oneOf(fullChoices.roofColours)) &&
+    optional(value.airRenewal, (renewal) => typeof renewal === 'boolean') &&
     optional(value.voltage, (voltage) => VOLTAGES.some((known) => known === voltage))
   );
 }

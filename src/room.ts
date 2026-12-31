@@ -14,13 +14,21 @@ import {
   type RoomUse,
   type WallType,
 } from './calc/capacity.ts';
+import {
+  type RoofColour,
+  type ThermalFactorId,
+  thermalLoad,
+  type UnderRoof,
+  type WallColour,
+  type WallMaterial,
+} from './calc/thermal.ts';
 import type { Voltage } from './calc/electrical.ts';
 import type { Language } from './i18n.tsx';
 import { parseNumber, translateNumber } from './numbers.ts';
 
-export type Level = 'quick' | 'detailed';
+export type Level = 'quick' | 'detailed' | 'full';
 
-export type FactorId = QuickFactorId | DetailedFactorId;
+export type FactorId = QuickFactorId | DetailedFactorId | ThermalFactorId;
 
 // As in the calculation, an answer that is `undefined` was left untouched and takes its default.
 export interface RoomWindow {
@@ -29,7 +37,7 @@ export interface RoomWindow {
   protection?: Protection;
 }
 
-/** The room being described, as typed. Both levels share it, so changing level loses nothing. */
+/** The room being described, as typed. All levels share it, so changing level loses nothing. */
 export interface Room {
   level: Level;
   area: string;
@@ -37,7 +45,7 @@ export interface Room {
   devices: string;
   strongSun: boolean;
 
-  // Asked at the detailed level only.
+  // Asked at the detailed and full levels.
   ceilingHeight?: string;
   /** Untouched means one default window; an empty list means no windows. */
   windows?: readonly RoomWindow[];
@@ -53,6 +61,16 @@ export interface Room {
   lampPower?: string;
   equipmentPower?: string;
   climate?: Climate;
+
+  // Asked at the full level only. There, `city` replaces `climate` and `wallMaterial` replaces
+  // `wallType`, which only give their defaults.
+  city?: string;
+  wallDirections?: readonly Orientation[];
+  wallMaterial?: WallMaterial;
+  wallColour?: WallColour;
+  underRoof?: UnderRoof;
+  roofColour?: RoofColour;
+  airRenewal?: boolean;
 
   // Asked on the result, for the running cost.
   hoursPerDay?: string;
@@ -82,7 +100,7 @@ export function roomResult(room: Room, language: Language): CapacityResult<Facto
     strongSun: room.strongSun,
   };
   if (room.level === 'quick') return quickCapacity(quick);
-  return detailedCapacity({
+  const detailed = {
     ...quick,
     ceilingHeight: optional(room.ceilingHeight),
     windows: room.windows?.map((window) => ({ ...window, area: optional(window.area) })),
@@ -98,6 +116,17 @@ export function roomResult(room: Room, language: Language): CapacityResult<Facto
     lampPower: optional(room.lampPower),
     equipmentPower: optional(room.equipmentPower),
     climate: room.climate,
+  };
+  if (room.level === 'detailed') return detailedCapacity(detailed);
+  return thermalLoad({
+    ...detailed,
+    city: room.city,
+    wallDirections: room.wallDirections,
+    wallMaterial: room.wallMaterial,
+    wallColour: room.wallColour,
+    underRoof: room.underRoof,
+    roofColour: room.roofColour,
+    airRenewal: room.airRenewal,
   });
 }
 

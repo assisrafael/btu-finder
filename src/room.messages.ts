@@ -17,6 +17,7 @@ export const roomMessages = defineMessages({
     level: 'Nível de detalhe',
     quick: 'Rápido',
     detailed: 'Detalhado',
+    full: 'Completo',
     windowsTitle: 'Janelas',
     window: 'Janela',
     windowArea: 'Área da janela, largura × altura (m²)',
@@ -64,6 +65,7 @@ export const roomMessages = defineMessages({
     floorType: 'O que há abaixo do ambiente?',
     floorTypes: { anotherFloor: 'Outro andar', ground: 'O solo' },
     useTitle: 'Uso e clima',
+    useOnlyTitle: 'Uso',
     activity: 'O que as pessoas mais fazem?',
     activities: {
       seated: 'Ficam sentadas',
@@ -103,6 +105,7 @@ export const roomMessages = defineMessages({
     level: 'Level of detail',
     quick: 'Quick',
     detailed: 'Detailed',
+    full: 'Full',
     windowsTitle: 'Windows',
     window: 'Window',
     windowArea: 'Window area, width × height (m²)',
@@ -150,6 +153,7 @@ export const roomMessages = defineMessages({
     floorType: 'What is below the room?',
     floorTypes: { anotherFloor: 'Another floor', ground: 'The ground' },
     useTitle: 'Use and climate',
+    useOnlyTitle: 'Use',
     activity: 'What do people mostly do?',
     activities: {
       seated: 'Stay seated',

@@ -4,10 +4,12 @@ import { detailedDefaults } from './calc/capacity.ts';
 import { estimateRunningCost, DEFAULT_COST_INPUTS } from './calc/cost.ts';
 import { DEFAULT_VOLTAGE, suggestCircuit } from './calc/electrical.ts';
 import type { Size } from './calc/sizes.ts';
+import { thermalDefaults } from './calc/thermal.ts';
 import { jobTotals, type JobTotals } from './calc/totals.ts';
 import { costMessages } from './cost.messages.ts';
 import { loadPrice } from './cost.tsx';
 import { electricalMessages } from './electrical.messages.ts';
+import { fullMessages } from './full.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { jobsMessages } from './jobs.messages.ts';
 import { roomFigures } from './jobs.tsx';
@@ -74,19 +76,55 @@ const detailedInputs: InputList = (room, text, language) => {
     [text.southWall, amount(room.southWall, 0, language)],
     [text.otherWall, amount(room.otherWall, defaults.otherWall, language)],
     [text.innerWall, amount(room.innerWall, defaults.innerWall, language)],
-    [text.wallType, text.wallTypes[room.wallType ?? 'light']],
+    // The full level replaces wall construction and climate with the material and the city.
+    ...(room.level === 'full'
+      ? []
+      : [[text.wallType, text.wallTypes[room.wallType ?? 'light']] as const]),
     [text.roof, text.roofs[room.roof ?? 'uninsulatedRoof']],
     [text.floorType, text.floorTypes[room.floorType ?? 'anotherFloor']],
     [text.activity, text.activities[room.activity ?? 'seated']],
     [text.roomUse, text.roomUses[roomUse]],
     [text.lampPower, amount(room.lampPower, defaults.lampPower, language)],
     [text.equipmentPower, amount(room.equipmentPower, defaults.equipmentPower, language)],
-    [text.climate, text.climates[room.climate ?? 'hot']],
+    ...(room.level === 'full'
+      ? []
+      : [[text.climate, text.climates[room.climate ?? 'hot']] as const]),
+  ];
+};
+
+const fullInputs: InputList = (room, text, language) => {
+  const full = fullMessages[language];
+  const defaults = thermalDefaults(
+    room.climate ?? 'hot',
+    room.wallType ?? 'light',
+    room.strongSun,
+    room.windows?.[0]?.orientation,
+  );
+  const roof = room.roof ?? 'uninsulatedRoof';
+  const directions = room.wallDirections ?? [defaults.wallDirection];
+
+  return [
+    ...detailedInputs(room, text, language),
+    [full.city, room.city ?? defaults.city],
+    [full.wallDirections, directions.map((direction) => text.orientations[direction]).join(', ')],
+    [full.wallMaterial, full.wallMaterials[room.wallMaterial ?? defaults.wallMaterial]],
+    [full.wallColour, full.wallColours[room.wallColour ?? 'medium']],
+    ...(roof === 'uninsulatedRoof'
+      ? [[full.underRoof, full.underRoofs[room.underRoof ?? 'precastSlab']] as const]
+      : []),
+    ...(roof === 'anotherFloor'
+      ? []
+      : [[full.roofColour, full.roofColours[room.roofColour ?? 'clayOrGrey']] as const]),
+    [full.airRenewal, room.airRenewal ? text.yes : text.no],
   ];
 };
 
 // A new level adds its list here and its labels to the messages.
-const INPUTS: Record<Level, InputList> = { quick: quickInputs, detailed: detailedInputs };
+const INPUTS: Record<Level, InputList> = {
+  quick: quickInputs,
+  detailed: detailedInputs,
+  full: fullInputs,
+};
 
 type Result = {
   total: number;

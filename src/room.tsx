@@ -1,4 +1,5 @@
 import { DetailQuestions } from './detail.tsx';
+import { FullQuestions } from './full.tsx';
 import { useMessages } from './i18n.tsx';
 import { roomMessages } from './room.messages.ts';
 import type { Room } from './room.ts';
@@ -44,6 +45,7 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList, l
         options={[
           { value: 'quick', label: text.quick },
           { value: 'detailed', label: text.detailed },
+          { value: 'full', label: text.full },
         ]}
         value={room.level}
         onChange={(level) => onChange({ ...room, level })}
@@ -80,9 +82,10 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList, l
           onChange={(value) => onChange({ ...room, strongSun: value === 'yes' })}
         />
       </Card>
-      {room.level === 'detailed' && (
+      {room.level !== 'quick' && (
         <DetailQuestions room={room} onChange={onChange} invalid={invalid} />
       )}
+      {room.level === 'full' && <FullQuestions room={room} onChange={onChange} invalid={invalid} />}
       <Actions>
         <Button type="submit">{text.calculate}</Button>
         <Button variant="secondary" onClick={onClear}>

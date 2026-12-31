@@ -143,7 +143,8 @@ button {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-height: 48px;
   padding: 0 1rem;
@@ -152,7 +153,13 @@ button {
   border-radius: var(--radius-input);
 }
 
-.field input[aria-invalid='true'] {
+.field select {
+  color: var(--text);
+  font: inherit;
+}
+
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] {
   border: 2px solid var(--error);
 }
 
@@ -219,6 +226,11 @@ button {
 .segment input:focus-visible + span {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* A choice of several, whose refusal is marked on every pill. */
+.segment input[aria-invalid='true'] + span {
+  border: 2px solid var(--error);
 }
 
 .segments-column {

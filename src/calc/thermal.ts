@@ -1,12 +1,14 @@
 // The full thermal load, as written in docs/THERMAL_LOAD.md.
 import {
   type CapacityResult,
+  type Climate,
   type DetailedInput,
   type Factor,
   type Orientation,
   readDetailed,
   reader,
   round,
+  type WallType,
 } from './capacity.ts';
 import { CITIES, type City, climateOf } from './climate.ts';
 import { SIZES } from './sizes.ts';
@@ -114,12 +116,31 @@ const fromWatts = (watts: number) => (watts / 1.163) * 3.9683;
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
+/** The defaults that follow from other answers (3.2), also shown by the form. */
+export function thermalDefaults(
+  climate: Climate,
+  wallType: WallType,
+  strongSun: boolean,
+  firstWindow: Orientation | undefined,
+) {
+  // With no window, the direction the default window would have, which follows `strongSun`.
+  const wallDirection: Orientation = firstWindow ?? (strongSun ? 'W' : 'SE');
+  const wallMaterial: WallMaterial = wallType === 'heavy' ? 'ceramic14' : 'ceramic9';
+  return { city: CLIMATE_CITY[climate], wallDirection, wallMaterial };
+}
+
 export function thermalLoad(input: ThermalInput): ThermalResult {
   const read = reader();
   const answers = readDetailed(input, read);
   const { area, people, ceilingHeight, windows, southWall, otherWall, innerWall } = answers;
 
-  const defaultCity = CLIMATE_CITY[answers.climate];
+  const defaults = thermalDefaults(
+    answers.climate,
+    answers.wallType,
+    answers.strongSun,
+    windows[0]?.orientation,
+  );
+  const defaultCity = defaults.city;
   const cityName = input.city === undefined ? defaultCity : input.city;
   // Every default is a listed city (tested).
   const city: City =
@@ -129,8 +150,7 @@ export function thermalLoad(input: ThermalInput): ThermalResult {
       CITIES.find((entry) => entry.name === defaultCity)!,
     );
 
-  // With no window, the direction the default window would have, which follows `strongSun`.
-  const defaultDirection: Orientation = windows[0]?.orientation ?? (answers.strongSun ? 'W' : 'SE');
+  const defaultDirection = defaults.wallDirection;
   let directions: readonly Orientation[] =
     input.wallDirections === undefined ? [defaultDirection] : input.wallDirections;
   if (
@@ -147,7 +167,7 @@ export function thermalLoad(input: ThermalInput): ThermalResult {
     'wallMaterial',
     input.wallMaterial,
     WALL_U,
-    answers.wallType === 'heavy' ? 'ceramic14' : 'ceramic9',
+    defaults.wallMaterial,
   );
   const wallColour = read.choice('wallColour', input.wallColour, WALL_ALPHA, 'medium');
   const underRoof = read.choice('underRoof', input.underRoof, UNDER_ROOF_U, 'precastSlab');

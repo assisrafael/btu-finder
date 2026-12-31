@@ -72,7 +72,7 @@ type ItemProps = Pick<ListProps, 'onOpen' | 'onRename' | 'onRemove'> & { saved: 
 function RoomItem({ saved, onOpen, onRename, onRemove }: ItemProps) {
   const { language } = useLanguage();
   const text = useMessages(roomsMessages);
-  const { quick, detailed } = useMessages(roomMessages);
+  const roomText = useMessages(roomMessages);
   const [mode, setMode] = useState<'view' | 'rename' | 'remove'>('view');
   const [name, setName] = useState('');
   const [missing, setMissing] = useState(false);
@@ -96,7 +96,7 @@ function RoomItem({ saved, onOpen, onRename, onRemove }: ItemProps) {
       : `${formatNumber(result.size, language)} BTU/h`;
   const details = [
     area === undefined ? undefined : `${formatNumber(area, language)} m²`,
-    saved.room.level === 'quick' ? quick : detailed,
+    roomText[saved.room.level],
     capacity,
   ].filter(Boolean);
 
