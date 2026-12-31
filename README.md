@@ -7,8 +7,9 @@ The app estimates the size to buy from four questions about a room (the quick le
 [the calculation rules](docs/CALCULATIONS.md)). The same room can be refined with questions about
 windows, walls, roof, floor, use and climate (the detailed level), and the result shows how much each
 factor adds. The result also compares the estimated monthly electricity use and cost of an inverter
-and a conventional unit; the electricity price typed there is kept on the device. Saving rooms and
-electrical guidance are not built yet.
+and a conventional unit; the electricity price typed there is kept on the device. It also suggests a
+typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, or says that there is
+no reliable figure. Saving rooms is not built yet.
 
 Everything runs in the browser: there is no server, account or analytics.
 

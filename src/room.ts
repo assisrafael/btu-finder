@@ -14,6 +14,7 @@ import {
   type RoomUse,
   type WallType,
 } from './calc/capacity.ts';
+import type { Voltage } from './calc/electrical.ts';
 import type { Language } from './i18n.tsx';
 import { parseNumber, translateNumber } from './numbers.ts';
 
@@ -56,6 +57,9 @@ export interface Room {
   // Asked on the result, for the running cost.
   hoursPerDay?: string;
   daysPerMonth?: string;
+
+  // Asked on the result, for the breaker and wire.
+  voltage?: Voltage;
 }
 
 // The defaults of docs/CALCULATIONS.md 3.1, shown filled in so they can be seen and changed.
