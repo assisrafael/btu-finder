@@ -73,6 +73,11 @@ The published app can be installed from the browser (its menu, or the icon in th
 iPhone and iPad, **Share → Add to Home Screen**) and then opens in its own window. There is no app
 store release.
 
+The main screen offers this in a banner: with an "Install" button where the browser can open its
+install dialog (Chrome on Android and desktop), and with the Share steps on iPhone and iPad. Other
+browsers show none, and neither does the installed app. Once dismissed it stays away on that device.
+It gives way to the new version notice.
+
 After one visit online it works with no connection: the build writes `sw.js`, a service worker
 (`src/sw.js`) that keeps a copy of every built file, including the font. A newly published version is
 downloaded when the app is opened or brought back to the front; the app then shows a notice, and

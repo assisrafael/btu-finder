@@ -724,6 +724,22 @@ html:has(.undo-offer) {
   color: var(--error);
 }
 
+.install-how {
+  margin: 0;
+}
+
+/* Side by side, one under the other where they do not fit. */
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.install-actions .button {
+  flex: 1;
+  width: auto;
+}
+
 .list-title,
 .room-name {
   margin: 0;
