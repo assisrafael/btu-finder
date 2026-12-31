@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { ROOMS_KEY } from './rooms.storage.ts';
+import { chooseLanguage } from './test-language.ts';
 
 const renderApp = () =>
   render(
@@ -112,7 +113,7 @@ test('keeps every answer on reopening and on going to a simpler level, in both l
 
   renderApp();
   expect(page()).toContain('20 m² · Completo · 24.000 BTU/h');
-  choose('English');
+  chooseLanguage('English');
   press('Open Escritório');
   choose('Quick');
   choose('Detailed');

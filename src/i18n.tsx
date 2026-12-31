@@ -28,6 +28,12 @@ function loadLanguage(): Language | undefined {
   }
 }
 
+// Only the first of the phone's preferred languages counts: a phone set to Spanish often lists
+// English further down, and is still to open in Portuguese.
+function deviceLanguage(): Language {
+  return /^en\b/i.test(navigator.language ?? '') ? 'en' : 'pt-BR';
+}
+
 function saveLanguage(language: Language) {
   try {
     localStorage.setItem(LANGUAGE_KEY, language);
@@ -42,8 +48,8 @@ const LanguageContext = createContext<{
 }>({ language: 'pt-BR', setLanguage: () => {} });
 
 export function LanguageProvider({ children }: { children: ComponentChildren }) {
-  // Portuguese until the person chooses otherwise, whatever the device's language is.
-  const [language, setState] = useState<Language>(() => loadLanguage() ?? 'pt-BR');
+  // The phone's language until the person chooses one, which is the only thing saved.
+  const [language, setState] = useState<Language>(() => loadLanguage() ?? deviceLanguage());
 
   useLayoutEffect(() => {
     document.documentElement.lang = language;

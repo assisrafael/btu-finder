@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/preact';
 import { expect, test } from 'vitest';
 import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
+import { chooseLanguage } from './test-language.ts';
 
 // The app opens on the saved rooms: go on to the questions.
 const renderApp = () => {
@@ -58,7 +59,13 @@ test('speaks English too, and keeps the voltage with the room until cleared', ()
   renderApp();
   askQ1();
   choose('127 V');
-  choose('English');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar');
+  press('Voltar');
+  press('Voltar');
+  chooseLanguage('English');
+  press('Open Sala');
+  press('See the size');
   expect(figures()).toEqual(['16 A', '2.5 mm²']);
   expect(screen.getByText(/^Typical values only/)).toBeTruthy();
   choose('380 V');

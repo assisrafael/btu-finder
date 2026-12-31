@@ -5,10 +5,12 @@ export const appMessages = defineMessages({
     language: 'Idioma',
     back: 'Voltar',
     sections: 'Seções',
+    settings: 'Ajustes',
   },
   en: {
     language: 'Language',
     back: 'Back',
     sections: 'Sections',
+    settings: 'Settings',
   },
 });

@@ -3,7 +3,6 @@ import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { jobsMessages } from './jobs.messages.ts';
 import { JobList, JobScreen } from './jobs.tsx';
-import { LanguageSwitch } from './language-switch.tsx';
 import { JobReport, Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
@@ -20,13 +19,18 @@ import {
   type SavedRoom,
 } from './rooms.storage.ts';
 import { RoomList, SaveRoom } from './rooms.tsx';
+import { Settings } from './settings.tsx';
 import { Tabs } from './ui/tabs.tsx';
 import { TopBar } from './ui/top-bar.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
-type View = 'list' | 'jobs' | 'job' | 'form' | 'result' | 'report' | 'jobReport';
-/** `jobId` is the job being looked at, or the one the questions were reached from. */
-type Entry = { view: View; jobId?: string | undefined };
+type TabView = 'list' | 'jobs';
+type View = TabView | 'job' | 'form' | 'result' | 'report' | 'jobReport' | 'settings';
+/**
+ * `jobId` is the job being looked at, or the one the questions were reached from. `from` is the
+ * list the settings were opened on.
+ */
+type Entry = { view: View; jobId?: string | undefined; from?: TabView | undefined };
 
 // Each screen but the rooms list has a history entry, so the device's back button returns from it.
 const currentEntry = (): Entry => (history.state as Entry | null) ?? { view: 'list' };
@@ -38,7 +42,7 @@ export function App() {
   const jobsText = useMessages(jobsMessages);
   const [room, setRoom] = useState(NEW_ROOM);
   const [asked, setAsked] = useState(false);
-  const [{ view, jobId }, setScreen] = useState<Entry>({ view: 'list' });
+  const [{ view, jobId, from }, setScreen] = useState<Entry>({ view: 'list' });
   const [stored, setStored] = useState(loadRooms);
   // The saved room being worked on, whose changes are kept as they are made.
   const [openId, setOpenId] = useState<string>();
@@ -169,7 +173,7 @@ export function App() {
 
   // What is on screen, which is not `view` when its job or result is gone.
   const screen =
-    view === 'list' || view === 'jobs'
+    view === 'list' || view === 'jobs' || view === 'settings'
       ? view
       : view === 'job' || view === 'jobReport'
         ? job
@@ -184,27 +188,31 @@ export function App() {
       ? roomsText.title
       : screen === 'jobs'
         ? jobsText.title
-        : screen === 'job' || screen === 'jobReport'
-          ? job!.name
-          : (name ?? roomsText.newRoom);
+        : screen === 'settings'
+          ? text.settings
+          : screen === 'job' || screen === 'jobReport'
+            ? job!.name
+            : (name ?? roomsText.newRoom);
 
   // The arrow goes to the screen this one was reached from.
   const previous: Entry | undefined = tab
     ? undefined
-    : screen === 'job'
-      ? { view: 'jobs' }
-      : screen === 'jobReport'
-        ? { view: 'job', jobId }
-        : screen === 'result'
-          ? { view: 'form', jobId }
-          : screen === 'report'
-            ? { view: 'result', jobId }
-            : job
-              ? { view: 'job', jobId }
-              : { view: 'list' };
+    : screen === 'settings'
+      ? { view: from ?? 'list' }
+      : screen === 'job'
+        ? { view: 'jobs' }
+        : screen === 'jobReport'
+          ? { view: 'job', jobId }
+          : screen === 'result'
+            ? { view: 'form', jobId }
+            : screen === 'report'
+              ? { view: 'result', jobId }
+              : job
+                ? { view: 'job', jobId }
+                : { view: 'list' };
 
   // Rooms is home: its tab goes back to it, so that switching tabs never piles up history.
-  function selectTab(next: 'list' | 'jobs') {
+  function selectTab(next: TabView) {
     if (next === tab) return;
     if (next === 'jobs') show({ view: 'jobs' });
     else {
@@ -221,9 +229,10 @@ export function App() {
         title={title}
         backLabel={text.back}
         onBack={previous && (() => goBack(previous))}
+        settingsLabel={text.settings}
+        onSettings={tab && (() => show({ view: 'settings', from: tab }))}
       />
       <UpdateNotice />
-      <LanguageSwitch legend={text.language} onChange={changeLanguage} />
       {screen === 'list' ? (
         <RoomList
           rooms={stored.rooms}
@@ -244,6 +253,8 @@ export function App() {
           onCreate={createJob}
           onOpen={(id) => show({ view: 'job', jobId: id })}
         />
+      ) : screen === 'settings' ? (
+        <Settings onLanguage={changeLanguage} />
       ) : screen === 'job' && job ? (
         <JobScreen
           key={job.id}
