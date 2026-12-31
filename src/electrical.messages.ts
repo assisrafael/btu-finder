@@ -13,6 +13,7 @@ export const electricalMessages = defineMessages({
     breaker: 'Disjuntor',
     wire: 'Fio de cobre (seção)',
     ownCircuit: 'Cada aparelho precisa de circuito e disjuntor próprios.',
+    noFigure: 'Sem valor confiável',
     notAvailable:
       'Não há valor confiável para este tamanho nesta tensão. Consulte um eletricista e veja o manual do fabricante.',
     warning:
@@ -29,6 +30,7 @@ export const electricalMessages = defineMessages({
     breaker: 'Circuit breaker',
     wire: 'Copper wire (cross-section)',
     ownCircuit: 'Each unit needs its own circuit and breaker.',
+    noFigure: 'No reliable figure',
     notAvailable:
       "No reliable figure for this size at this voltage. Ask an electrician and check the maker's manual.",
     warning:

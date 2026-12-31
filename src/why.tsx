@@ -2,7 +2,7 @@ import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber } from './numbers.ts';
 import { resultMessages } from './result.messages.ts';
 import type { FactorId } from './room.ts';
-import { Card } from './ui/card.tsx';
+import { Disclosure } from './ui/disclosure.tsx';
 
 type Props = {
   factors: readonly { id: FactorId; btuh: number }[];
@@ -16,8 +16,10 @@ export function Why({ factors, total }: Props) {
   const text = useMessages(resultMessages);
 
   return (
-    <Card>
-      <h2 class="card-title">{text.why}</h2>
+    <Disclosure
+      title={text.why}
+      answer={`${text.need}: ${formatNumber(total, language)}\u00a0BTU/h`}
+    >
       <ul class="factors">
         {factors.map(({ id, btuh }) => (
           <li key={id}>
@@ -31,6 +33,6 @@ export function Why({ factors, total }: Props) {
           </li>
         ))}
       </ul>
-    </Card>
+    </Disclosure>
   );
 }

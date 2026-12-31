@@ -13,6 +13,8 @@ export const costMessages = defineMessages({
     conventional: 'Convencional',
     use: 'Consumo (kWh)',
     cost: 'Custo',
+    from: 'a partir de {cost} por mês',
+    checkEntries: 'Confira os valores informados',
     estimate:
       'Estes valores são estimativas para comparar os dois tipos, não uma previsão da sua conta. O consumo real muda com o clima, a temperatura escolhida, o isolamento, a instalação e a manutenção.',
   },
@@ -28,6 +30,8 @@ export const costMessages = defineMessages({
     conventional: 'Conventional',
     use: 'Use (kWh)',
     cost: 'Cost',
+    from: 'from {cost} a month',
+    checkEntries: 'Check the entries',
     estimate:
       'These figures are estimates to compare the two types, not a forecast of your bill. Real use changes with the weather, the temperature set, insulation, installation and maintenance.',
   },

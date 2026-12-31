@@ -40,8 +40,9 @@ function saveQ1(name: string, button: string) {
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
   press('Ver o tamanho');
-  type('Nome do ambiente', name);
   press('Salvar');
+  type('Nome do ambiente', name);
+  press('Salvar ambiente');
 }
 
 const addRoomToJob = (name: string) => {

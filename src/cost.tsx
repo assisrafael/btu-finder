@@ -5,7 +5,7 @@ import { costMessages } from './cost.messages.ts';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber, parseNumber, toInputText, translateNumber } from './numbers.ts';
 import type { Room } from './room.ts';
-import { Card } from './ui/card.tsx';
+import { Disclosure } from './ui/disclosure.tsx';
 import { Field } from './ui/field.tsx';
 
 // One price for the device, whatever the room. Stored as a plain number, so it reads the same in
@@ -88,9 +88,23 @@ export function Cost({ size, room, onChange }: Props) {
 
   const money = new Intl.NumberFormat(language, { style: 'currency', currency: 'BRL' });
 
+  // The header rounds to whole reais; under one real, cents keep it from reading as zero.
+  function answer() {
+    if (result.status !== 'estimated') return text.checkEntries;
+    const lowest = Math.min(result.inverter.cost, result.conventional.cost);
+    const rounded =
+      lowest < 1
+        ? money
+        : new Intl.NumberFormat(language, {
+            style: 'currency',
+            currency: 'BRL',
+            maximumFractionDigits: 0,
+          });
+    return text.from.replace('{cost}', rounded.format(lowest));
+  }
+
   return (
-    <Card>
-      <h2 class="card-title">{text.title}</h2>
+    <Disclosure title={text.title} answer={answer()}>
       <Field
         label={text.price}
         value={price}
@@ -147,6 +161,6 @@ export function Cost({ size, room, onChange }: Props) {
         </table>
       )}
       <p class="result-note">{text.estimate}</p>
-    </Card>
+    </Disclosure>
   );
 }

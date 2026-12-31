@@ -27,8 +27,9 @@ function saveQ1(name = 'Quarto') {
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
   press('Ver o tamanho');
-  type('Nome do ambiente', name);
   press('Salvar');
+  type('Nome do ambiente', name);
+  press('Salvar ambiente');
 }
 
 test('lists a saved room with area, level and capacity after reopening', () => {
@@ -50,6 +51,7 @@ test('asks for a name before saving', () => {
   type('Área do ambiente (m²)', '12');
   press('Ver o tamanho');
   press('Salvar');
+  press('Salvar ambiente');
   expect(screen.getByText('Dê um nome ao ambiente.')).toBeTruthy();
   expect(localStorage.getItem(ROOMS_KEY)).toBeNull();
 });
@@ -59,7 +61,7 @@ test('restores every answer and the level, and keeps changes without a copy', ()
   saveQ1();
   choose(/127/);
   type(/Horas/, '5');
-  press('Refinar com mais detalhes');
+  press('Deixar mais preciso');
   type(/Altura do teto/, '3');
   choose('Muito quente');
   choose('Sim');
@@ -91,7 +93,7 @@ test('refines an opened quick room with no retyping', () => {
   press('Voltar');
   press('Quarto');
   press('Ver o tamanho');
-  press('Refinar com mais detalhes');
+  press('Deixar mais preciso');
   expect(value('Área do ambiente (m²)')).toBe('16,9');
   expect(stored().rooms[0].room.level).toBe('detailed');
 });

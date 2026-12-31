@@ -1,12 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber, parseNumber } from './numbers.ts';
 import { roomResult } from './room.ts';
 import { roomsMessages } from './rooms.messages.ts';
 import type { SavedJob, SavedRoom } from './rooms.storage.ts';
 import { Button } from './ui/button.tsx';
-import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
 import { Menu, MenuButton, useMenu } from './ui/menu.tsx';
 import { focusTitle } from './ui/top-bar.tsx';
@@ -195,38 +194,53 @@ type SaveProps = {
   onSave: (name: string) => void;
 };
 
-/** Names and saves the room on the result. */
+/** The button that saves the room on the result, asking for its name. Gone once it is saved. */
 export function SaveRoom({ name: savedName, draft, onDraft, onSave }: SaveProps) {
   const text = useMessages(roomsMessages);
+  const menu = useMenu();
   const [missing, setMissing] = useState(false);
+  const wasSaved = useRef(savedName !== undefined);
+
+  // The button is gone once saved: go to the top bar, which now has the room's name.
+  useLayoutEffect(() => {
+    if (!wasSaved.current && savedName !== undefined) focusTitle();
+    wasSaved.current = savedName !== undefined;
+  }, [savedName]);
+
+  if (savedName !== undefined) return null;
 
   return (
-    <Card>
-      <h2 class="card-title">{savedName ?? text.saveTitle}</h2>
-      {savedName === undefined ? (
-        <form
-          class="room-item"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (draft.trim() === '') setMissing(true);
-            else onSave(draft.trim());
-          }}
-        >
-          <Field
-            label={text.name}
-            value={draft}
-            onInput={onDraft}
-            error={missing && draft.trim() === '' ? text.nameMissing : undefined}
-          />
-          <p class="result-note">{text.deviceOnly}</p>
-          <Button type="submit" variant="secondary">
-            {text.save}
-          </Button>
-        </form>
-      ) : (
-        <p class="result-note">{text.autosaved}</p>
+    <>
+      <Button buttonRef={menu.button} onClick={menu.show}>
+        {text.save}
+      </Button>
+      {menu.open && (
+        <Menu title={text.saveTitle} closeLabel={text.close} onClose={menu.close}>
+          <form
+            class="room-item"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (draft.trim() === '') {
+                setMissing(true);
+                return;
+              }
+              // Closed even if saving fails, so that the app's warning is in view.
+              menu.close();
+              onSave(draft.trim());
+            }}
+          >
+            <Field
+              label={text.name}
+              value={draft}
+              onInput={onDraft}
+              error={missing && draft.trim() === '' ? text.nameMissing : undefined}
+            />
+            <p class="result-note">{text.deviceOnly}</p>
+            <Button type="submit">{text.saveTitle}</Button>
+          </form>
+        </Menu>
       )}
-    </Card>
+    </>
   );
 }

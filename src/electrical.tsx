@@ -4,7 +4,7 @@ import { electricalMessages } from './electrical.messages.ts';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber } from './numbers.ts';
 import type { Room } from './room.ts';
-import { Card } from './ui/card.tsx';
+import { Disclosure } from './ui/disclosure.tsx';
 import { Segmented } from './ui/segmented.tsx';
 
 const OPTIONS = VOLTAGES.map((voltage) => ({
@@ -27,9 +27,18 @@ export function Electrical({ size, room, onChange }: Props) {
   const voltage = room.voltage ?? DEFAULT_VOLTAGE;
   const guidance = suggestCircuit(size, voltage);
 
+  // Non-breaking spaces keep each unit with its number.
+  const answer =
+    guidance.status === 'suggested'
+      ? [
+          `${voltage}\u00a0V`,
+          `${formatNumber(guidance.breakerAmps, language)}\u00a0A`,
+          `${formatNumber(guidance.wireMm2, language)}\u00a0mm²`,
+        ].join(' · ')
+      : text.noFigure;
+
   return (
-    <Card>
-      <h2 class="card-title">{text.title}</h2>
+    <Disclosure title={text.title} answer={answer}>
       <div class="voltage">
         <Segmented
           legend={text.voltage}
@@ -59,6 +68,6 @@ export function Electrical({ size, room, onChange }: Props) {
         <p class="circuit-missing">{text.notAvailable}</p>
       )}
       <p class="circuit-warning">{text.warning}</p>
-    </Card>
+    </Disclosure>
   );
 }

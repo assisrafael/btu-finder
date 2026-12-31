@@ -34,9 +34,10 @@ function askQ1() {
 
 test('reports a saved room with its answers, figures, warning and estimate note', () => {
   askQ1();
-  type('Nome do ambiente', 'Sala');
   press('Salvar');
-  press('Compartilhar ou imprimir');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar ambiente');
+  press('Compartilhar');
 
   expect(screen.getByRole('heading', { level: 2, name: 'Sala' })).toBeTruthy();
   expect(value('Nível de detalhe')).toBe('Rápido');
@@ -52,16 +53,17 @@ test('reports a saved room with its answers, figures, warning and estimate note'
 
 test('lists the defaults used at the detailed level, in the chosen language', () => {
   askQ1();
-  press('Refinar com mais detalhes');
+  press('Deixar mais preciso');
   press('Ver o tamanho');
-  type('Nome do ambiente', 'Sala');
   press('Salvar');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar ambiente');
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
   press('Sala');
   press('See the size');
-  press('Share or print');
+  press('Share');
 
   expect(value('Level of detail')).toBe('Detailed');
   expect(value('Ceiling height (m)')).toBe('2.7');
@@ -77,7 +79,7 @@ test('prints, and sends the report as text where the device can share', async ()
   vi.stubGlobal('print', print);
   vi.stubGlobal('navigator', { share });
   askQ1();
-  press('Compartilhar ou imprimir');
+  press('Compartilhar');
 
   press('Imprimir ou salvar em PDF');
   expect(print).toHaveBeenCalledOnce();
@@ -98,7 +100,7 @@ test('prints, and sends the report as text where the device can share', async ()
 test('offers printing alone where the device cannot share', () => {
   vi.stubGlobal('navigator', {});
   askQ1();
-  press('Compartilhar ou imprimir');
+  press('Compartilhar');
   expect(screen.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeTruthy();
 });
@@ -109,8 +111,9 @@ function saveInJob(name: string) {
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
   press('Ver o tamanho');
-  type('Nome do ambiente', name);
   press('Salvar');
+  type('Nome do ambiente', name);
+  press('Salvar ambiente');
   press('Voltar');
   press('Voltar');
 }
