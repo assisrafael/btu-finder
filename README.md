@@ -3,7 +3,9 @@
 Air conditioner sizing calculator for homeowners and installers in Brazil: BTU capacity, running
 cost and electrical guidance.
 
-For now the app shows a preview of its controls; the calculator is not built yet.
+The app estimates the size to buy from four questions about a room (the quick level of
+[the calculation rules](docs/CALCULATIONS.md)). Saving rooms, the detailed level, running cost and
+electrical guidance are not built yet.
 
 Everything runs in the browser: there is no server, account or analytics.
 

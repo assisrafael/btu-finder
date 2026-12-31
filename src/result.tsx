@@ -1,0 +1,56 @@
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { Size } from './calc/sizes.ts';
+import { useLanguage, useMessages } from './i18n.tsx';
+import { formatNumber } from './numbers.ts';
+import { resultMessages } from './result.messages.ts';
+import { Actions, Button } from './ui/button.tsx';
+import { Card } from './ui/card.tsx';
+
+type Props = {
+  total: number;
+  /** `null` when the total is above the largest size. */
+  size: Size | null;
+  onBack: () => void;
+};
+
+export function Result({ total, size, onBack }: Props) {
+  const { language } = useLanguage();
+  const text = useMessages(resultMessages);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const need = `${text.need}: ${formatNumber(total, language)} BTU/h`;
+
+  // The form is gone: take a screen reader, and the view, to the answer.
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, []);
+
+  return (
+    <>
+      <Card tone="hero">
+        <h2 ref={heading} tabIndex={-1} class="result-title">
+          {size === null ? text.tooLarge : text.buy}
+        </h2>
+        {size === null ? (
+          <>
+            <p class="result-need">{need}</p>
+            <p class="result-note">{text.tooLargeExplanation}</p>
+          </>
+        ) : (
+          <>
+            <p class="result-size">
+              <strong>{formatNumber(size, language)}</strong> BTU/h
+            </p>
+            <p class="result-need">{need}</p>
+          </>
+        )}
+        <p class="result-note">{text.estimate}</p>
+      </Card>
+      <Actions>
+        <Button variant="secondary" onClick={onBack}>
+          {text.back}
+        </Button>
+      </Actions>
+    </>
+  );
+}
