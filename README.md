@@ -13,9 +13,10 @@ typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, 
 no reliable figure.
 
 A room can be saved under a name from its result. The first screen lists the saved rooms (tabs at the
-bottom switch between rooms and jobs), which can be
-opened, renamed and deleted; changes to an opened room are saved as they are made. Rooms are kept on
-the device only (`localStorage`, format in `src/rooms.storage.ts`).
+bottom switch between rooms and jobs). Tapping a room opens it, and changes to an opened room are
+saved as they are made. Its "⋯" menu renames it, adds it to a job or takes it out, and deletes it,
+with an offer to undo that lasts until the next change. Rooms are kept on the device only
+(`localStorage`, format in `src/rooms.storage.ts`).
 
 The result also opens a report of the room, with every answer used and every figure, to print or save
 as PDF with the browser, or to send as text where the device can share.

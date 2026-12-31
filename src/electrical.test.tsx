@@ -64,7 +64,7 @@ test('speaks English too, and keeps the voltage with the room until cleared', ()
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
-  press('Open Sala');
+  press('Sala');
   press('See the size');
   expect(figures()).toEqual(['16 A', '2.5 mm²']);
   expect(screen.getByText(/^Typical values only/)).toBeTruthy();

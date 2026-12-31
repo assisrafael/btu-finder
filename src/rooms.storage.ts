@@ -168,11 +168,32 @@ export function updateRoom(id: string, change: Partial<Omit<SavedRoom, 'id'>>): 
   });
 }
 
-export function removeRoom(id: string): boolean {
-  return write((data) => ({
-    ...data,
-    rooms: data.rooms.filter((entry) => !(isData(entry) && entry.id === id)),
-  }));
+/** A deleted room as it was stored, and where, so that it can be put back. */
+export interface RemovedRoom {
+  id: string;
+  entry: unknown;
+  index: number;
+}
+
+/** `removed` is absent when there was no such room left to delete. */
+export function removeRoom(id: string): { ok: boolean; removed?: RemovedRoom } {
+  let removed: RemovedRoom | undefined;
+  const ok = write((data) => {
+    const index = data.rooms.findIndex((entry) => isData(entry) && entry.id === id);
+    if (index < 0) return data;
+    removed = { id, entry: data.rooms[index], index };
+    return { ...data, rooms: data.rooms.toSpliced(index, 1) };
+  });
+  return ok && removed ? { ok, removed } : { ok };
+}
+
+/** Puts a deleted room back in its place, unless it is already there. */
+export function restoreRoom({ id, entry, index }: RemovedRoom): boolean {
+  return write((data) =>
+    data.rooms.some((other) => isData(other) && other.id === id)
+      ? data
+      : { ...data, rooms: data.rooms.toSpliced(index, 0, entry) },
+  );
 }
 
 /** Changes the stored jobs, unless what is there is not a list, which is never written over. */

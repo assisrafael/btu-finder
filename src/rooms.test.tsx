@@ -38,10 +38,10 @@ test('lists a saved room with area, level and capacity after reopening', () => {
   first.unmount();
   renderApp();
   expect(screen.getByRole('heading', { name: 'Quarto' })).toBeTruthy();
-  expect(listed()).toEqual(['16,9 m² · Rápido · 12.000 BTU/h']);
+  expect(listed()).toEqual(['16,9 m² · 12.000 BTU/h']);
 
   chooseLanguage('English');
-  expect(listed()).toEqual(['16.9 m² · Quick · 12,000 BTU/h']);
+  expect(listed()).toEqual(['16.9 m² · 12,000 BTU/h']);
 });
 
 test('asks for a name before saving', () => {
@@ -67,7 +67,7 @@ test('restores every answer and the level, and keeps changes without a copy', ()
 
   renderApp();
   chooseLanguage('English');
-  press('Open Quarto');
+  press('Quarto');
   expect(checked('Detailed')).toBe(true);
   expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Detailed' }));
   expect(value('Room area (m²)')).toBe('16.9');
@@ -89,7 +89,7 @@ test('refines an opened quick room with no retyping', () => {
   saveQ1();
   press('Voltar');
   press('Voltar');
-  press('Abrir Quarto');
+  press('Quarto');
   press('Ver o tamanho');
   press('Refinar com mais detalhes');
   expect(value('Área do ambiente (m²)')).toBe('16,9');
@@ -104,26 +104,125 @@ test('starting another room leaves the saved one as it was', () => {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '30');
   press('Voltar');
-  expect(listed()).toEqual(['16,9 m² · Rápido · 12.000 BTU/h']);
+  expect(listed()).toEqual(['16,9 m² · 12.000 BTU/h']);
 });
 
-test('renames, and deletes only after confirmation', () => {
+const backToList = () => {
+  press('Voltar');
+  press('Voltar');
+};
+const menu = (name: string) => press(`Opções: ${name}`);
+const names = () => [...document.querySelectorAll('.room-name')].map((node) => node.textContent);
+
+function saveThree() {
+  for (const name of ['A', 'B', 'C']) {
+    saveQ1(name);
+    backToList();
+  }
+}
+
+test('renames from the menu', () => {
   renderApp();
   saveQ1();
-  press('Voltar');
-  press('Voltar');
-  press('Renomear Quarto');
+  backToList();
+  menu('Quarto');
+  press('Renomear');
+  expect(document.activeElement).toBe(screen.getByLabelText('Nome do ambiente'));
+  type('Nome do ambiente', ' ');
+  press('Salvar nome');
+  expect(screen.getByText('Dê um nome ao ambiente.')).toBeTruthy();
   type('Nome do ambiente', ' Sala ');
   press('Salvar nome');
   expect(stored().rooms[0].name).toBe('Sala');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Opções: Sala' }));
+});
 
-  press('Apagar Sala');
-  press('Cancelar');
-  expect(stored().rooms).toHaveLength(1);
-  press('Apagar Sala');
+test('closes the menu without doing anything, by its button or Escape', () => {
+  renderApp();
+  saveQ1();
+  backToList();
+  const before = localStorage.getItem(ROOMS_KEY);
+  const button = screen.getByRole('button', { name: 'Opções: Quarto' });
+  for (const close of [
+    () => press('Fechar'),
+    // What a browser sends a modal dialog on Escape.
+    () => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })),
+    () => fireEvent.click(screen.getByRole('dialog')),
+  ]) {
+    menu('Quarto');
+    expect(screen.getByRole('dialog', { name: 'Quarto' })).toBeTruthy();
+    close();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  }
+  expect(localStorage.getItem(ROOMS_KEY)).toBe(before);
+});
+
+test('says there is no job yet', () => {
+  renderApp();
+  saveQ1();
+  backToList();
+  menu('Quarto');
+  expect(screen.getByText(/Nenhuma obra ainda/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Adicionar a uma obra' })).toBeNull();
+});
+
+test('puts a room into one of the jobs and takes it out', () => {
+  renderApp();
+  saveQ1();
+  backToList();
+  press('Obras');
+  type('Nome da obra', 'Casa');
+  press('Criar obra');
+  press('Voltar');
+  press('Ambientes');
+
+  menu('Quarto');
+  press('Adicionar a uma obra');
+  press('Casa');
+  expect(stored().rooms[0].jobId).toBe(stored().jobs[0].id);
+
+  menu('Quarto');
+  expect(screen.getByText('Obra: Casa')).toBeTruthy();
+  press('Tirar da obra');
+  expect(stored().rooms[0]).not.toHaveProperty('jobId');
+});
+
+test('deletes at once, and undo restores the room as it was, in its place', () => {
+  renderApp();
+  saveThree();
+  const data = stored();
+  data.jobs = [{ id: 'j', name: 'Casa' }];
+  Object.assign(data.rooms[1], { jobId: 'j', extra: 'kept' });
+  localStorage.setItem(ROOMS_KEY, JSON.stringify(data));
+
+  menu('B');
   press('Apagar');
-  expect(stored().rooms).toEqual([]);
-  expect(screen.getByText('Nenhum ambiente salvo neste aparelho.')).toBeTruthy();
+  expect(names()).toEqual(['A', 'C']);
+  const undo = screen.getByRole('button', { name: 'Desfazer' });
+  expect(document.activeElement).toBe(undo);
+  expect(screen.getByRole('status').textContent).toContain('Ambiente apagado: B');
+
+  fireEvent.click(undo);
+  expect(stored()).toEqual(data);
+  expect(names()).toEqual(['A', 'B', 'C']);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'B' }));
+  expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+});
+
+test('keeps the undo offer on other screens, until the next change', () => {
+  renderApp();
+  saveThree();
+  menu('A');
+  press('Apagar');
+  press('Obras');
+  expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
+  press('Ambientes');
+  press('B');
+  expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
+  type('Área do ambiente (m²)', '20');
+  expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
 });
 
 test.each(['not json', '{"version":2,"rooms":[]}', '{"version":1}'])(

@@ -87,7 +87,7 @@ test('answers a worked example with the size to buy and the need', () => {
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
-  press('Open Sala');
+  press('Sala');
   press('See the size');
   expect(card()).toContain('Buy this size12,000 BTU/hCalculated need: 11,940 BTU/h');
   expect(card()).toContain('is an estimate');
@@ -364,7 +364,7 @@ test('matches a worked example with every detailed answer, and keeps it across l
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
-  press('Open Sala');
+  press('Sala');
   press('See the size');
   expect(sum()).toBe(13238);
 });

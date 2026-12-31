@@ -10,6 +10,8 @@ type Props = {
   label?: string;
   /** The id of the form a `submit` button sends, when it stands outside it. */
   form?: string;
+  /** The id of what says more about the button. */
+  describedBy?: string;
   children: ComponentChildren;
 };
 
@@ -19,6 +21,7 @@ export function Button({
   onClick,
   label,
   form,
+  describedBy,
   children,
 }: Props) {
   return (
@@ -28,6 +31,7 @@ export function Button({
       onClick={onClick}
       aria-label={label}
       form={form}
+      aria-describedby={describedBy}
     >
       {children}
     </button>
