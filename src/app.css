@@ -554,6 +554,22 @@ button {
   font-weight: 800;
 }
 
+.report h4 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+/* In a job report, each room is set apart under its name. */
+.report-room {
+  padding-top: 1rem;
+  border-top: 2px solid var(--control-border);
+}
+
+.report-room > h3 {
+  font-size: 1.25rem;
+}
+
 .report p {
   margin: 0.5rem 0 0;
 }
@@ -602,6 +618,11 @@ button {
     --card-border: #cccccc;
   }
 
+  /* Smaller in a job report, so that a room answered at the quick level fits on one page. */
+  :root:has(.report-room) {
+    font-size: 12px;
+  }
+
   .screen:has(.report) {
     display: block;
     max-width: none;
@@ -626,7 +647,8 @@ button {
     break-inside: avoid;
   }
 
-  .report h3 {
+  .report h3,
+  .report h4 {
     break-after: avoid;
   }
 

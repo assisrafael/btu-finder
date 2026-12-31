@@ -1,17 +1,23 @@
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { detailedDefaults } from './calc/capacity.ts';
 import { estimateRunningCost, DEFAULT_COST_INPUTS } from './calc/cost.ts';
 import { DEFAULT_VOLTAGE, suggestCircuit } from './calc/electrical.ts';
 import type { Size } from './calc/sizes.ts';
+import { jobTotals, type JobTotals } from './calc/totals.ts';
 import { costMessages } from './cost.messages.ts';
 import { loadPrice } from './cost.tsx';
 import { electricalMessages } from './electrical.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
+import { jobsMessages } from './jobs.messages.ts';
+import { roomFigures } from './jobs.tsx';
 import { formatNumber, parseNumber } from './numbers.ts';
 import { reportMessages } from './report.messages.ts';
 import { resultMessages } from './result.messages.ts';
 import { roomMessages } from './room.messages.ts';
-import type { FactorId, Level, Room } from './room.ts';
+import { roomResult, translateRoom, type FactorId, type Level, type Room } from './room.ts';
+import { roomsMessages } from './rooms.messages.ts';
+import type { SavedJob, SavedRoom } from './rooms.storage.ts';
 import { Actions, Button } from './ui/button.tsx';
 
 type Row = readonly [label: string, value: string];
@@ -82,53 +88,48 @@ const detailedInputs: InputList = (room, text, language) => {
 // A new level adds its list here and its labels to the messages.
 const INPUTS: Record<Level, InputList> = { quick: quickInputs, detailed: detailedInputs };
 
-type Props = {
-  /** Absent while the room is not saved. */
-  name: string | undefined;
+type Result = {
   total: number;
   /** `null` when the total is above the largest size. */
   size: Size | null;
   factors: readonly { id: FactorId; btuh: number }[];
-  room: Room;
-  onBack: () => void;
 };
 
-/** The room's recommendation as one document, to print or to send as text. */
-export function Report({ name, total, size, factors, room, onBack }: Props) {
-  const { language } = useLanguage();
-  const text = useMessages(reportMessages);
-  const roomText = useMessages(roomMessages);
-  const resultText = useMessages(resultMessages);
-  const costText = useMessages(costMessages);
-  const electricalText = useMessages(electricalMessages);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [failed, setFailed] = useState(false);
+const btuh = (value: number, language: Language) => `${formatNumber(value, language)} BTU/h`;
+const money = (value: number, language: Language) =>
+  new Intl.NumberFormat(language, { style: 'currency', currency: 'BRL' }).format(value);
+const today = (language: Language): Row => [
+  reportMessages[language].date,
+  new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(new Date()),
+];
 
-  useLayoutEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  }, []);
-
-  const btuh = (value: number) => `${formatNumber(value, language)} BTU/h`;
-  const title = name ?? text.unnamed;
-  const facts: Row[] = [
-    [text.date, new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(new Date())],
-    [text.level, roomText[room.level]],
-  ];
+/** A room's recommendation, inputs, breakdown, running cost and electrical guidance. */
+function roomSections(room: Room, { total, size, factors }: Result, language: Language): Section[] {
+  const text = reportMessages[language];
+  const resultText = resultMessages[language];
+  const costText = costMessages[language];
+  const electricalText = electricalMessages[language];
 
   const sections: Section[] = [
     {
       heading: text.result,
       rows: [
-        [text.size, size === null ? resultText.tooLarge : btuh(size)],
-        [resultText.need, btuh(total)],
+        [text.size, size === null ? resultText.tooLarge : btuh(size, language)],
+        [resultText.need, btuh(total, language)],
       ],
       notes: size === null ? [resultText.tooLargeExplanation] : [],
     },
-    { heading: text.inputs, rows: INPUTS[room.level](room, roomText, language), notes: [] },
+    {
+      heading: text.inputs,
+      rows: INPUTS[room.level](room, roomMessages[language], language),
+      notes: [],
+    },
     {
       heading: resultText.why,
-      rows: factors.map(({ id, btuh: value }): Row => [resultText.factors[id], btuh(value)]),
+      rows: factors.map(({ id, btuh: value }): Row => [
+        resultText.factors[id],
+        btuh(value, language),
+      ]),
       notes: [],
     },
   ];
@@ -142,16 +143,15 @@ export function Report({ name, total, size, factors, room, onBack }: Props) {
     const cost = estimateRunningCost(size, { price, hoursPerDay, daysPerMonth });
     // Hours or days refused on the result give no figures there, and none here.
     if (cost.status === 'estimated') {
-      const money = new Intl.NumberFormat(language, { style: 'currency', currency: 'BRL' });
       sections.push({
         heading: costText.title,
         rows: [
-          [costText.price, money.format(price)],
+          [costText.price, money(price, language)],
           [costText.hoursPerDay, formatNumber(hoursPerDay, language)],
           [costText.daysPerMonth, formatNumber(daysPerMonth, language)],
           ...(['inverter', 'conventional'] as const).flatMap((kind): Row[] => [
             [`${costText[kind]}: ${costText.use}`, formatNumber(cost[kind].useKwh, language)],
-            [`${costText[kind]}: ${costText.cost}`, money.format(cost[kind].cost)],
+            [`${costText[kind]}: ${costText.cost}`, money(cost[kind].cost, language)],
           ]),
         ],
         notes: [costText.estimate],
@@ -180,56 +180,80 @@ export function Report({ name, total, size, factors, room, onBack }: Props) {
     });
   }
 
-  const line = ([label, value]: Row) => `${label}: ${value}`;
-  const asText = [
-    [text.title, title, ...facts.map(line)],
-    ...sections.map((section) => [section.heading, ...section.rows.map(line), ...section.notes]),
-    [resultText.estimate],
-  ]
-    .map((block) => block.join('\n'))
-    .join('\n\n');
+  return sections;
+}
+
+const line = ([label, value]: Row) => `${label}: ${value}`;
+const sectionText = (section: Section) =>
+  [section.heading, ...section.rows.map(line), ...section.notes].join('\n');
+
+const list = (rows: readonly Row[]) => (
+  <dl class="report-rows">
+    {rows.map(([label, value]) => (
+      <div key={label}>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+const sectionView = (section: Section, Heading: 'h3' | 'h4' = 'h3') => (
+  <section key={section.heading}>
+    <Heading>{section.heading}</Heading>
+    {list(section.rows)}
+    {section.notes.map((note) => (
+      <p key={note} class="result-note">
+        {note}
+      </p>
+    ))}
+  </section>
+);
+
+type DocumentProps = {
+  kind: string;
+  title: string;
+  /** What is sent as text, between the title and the estimate note. */
+  blocks: readonly string[];
+  back: string;
+  onBack: () => void;
+  children: ComponentChildren;
+};
+
+/** A report on screen, with the ways to print it or send it as text. */
+function ReportDocument({ kind, title, blocks, back, onBack, children }: DocumentProps) {
+  const text = useMessages(reportMessages);
+  const { estimate } = useMessages(resultMessages);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [failed, setFailed] = useState(false);
+
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, []);
 
   async function share() {
     setFailed(false);
     try {
-      await navigator.share({ title: `${text.title}: ${title}`, text: asText });
+      await navigator.share({
+        title: `${kind}: ${title}`,
+        text: [`${kind}\n${title}`, ...blocks, estimate].join('\n\n'),
+      });
     } catch (error) {
       // Closing the share sheet is not a failure.
       if ((error as Error).name !== 'AbortError') setFailed(true);
     }
   }
 
-  const list = (rows: readonly Row[]) => (
-    <dl class="report-rows">
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-
   return (
     <>
       <article class="report card card-surface">
-        <p class="kicker">BTU Finder · {text.title}</p>
+        <p class="kicker">BTU Finder · {kind}</p>
         <h2 ref={heading} tabIndex={-1} class="list-title">
           {title}
         </h2>
-        {list(facts)}
-        {sections.map((section) => (
-          <section key={section.heading}>
-            <h3>{section.heading}</h3>
-            {list(section.rows)}
-            {section.notes.map((note) => (
-              <p key={note} class="result-note">
-                {note}
-              </p>
-            ))}
-          </section>
-        ))}
-        <p class="report-estimate">{resultText.estimate}</p>
+        {children}
+        <p class="report-estimate">{estimate}</p>
       </article>
       <Actions>
         <Button onClick={() => window.print()}>{text.print}</Button>
@@ -239,7 +263,7 @@ export function Report({ name, total, size, factors, room, onBack }: Props) {
           </Button>
         )}
         <Button variant="secondary" onClick={onBack}>
-          {resultText.back}
+          {back}
         </Button>
       </Actions>
       {failed && (
@@ -248,5 +272,120 @@ export function Report({ name, total, size, factors, room, onBack }: Props) {
         </p>
       )}
     </>
+  );
+}
+
+type Props = Result & {
+  /** Absent while the room is not saved. */
+  name: string | undefined;
+  room: Room;
+  onBack: () => void;
+};
+
+/** The room's recommendation as one document. */
+export function Report({ name, room, onBack, ...result }: Props) {
+  const { language } = useLanguage();
+  const text = useMessages(reportMessages);
+  const roomText = useMessages(roomMessages);
+  const { back } = useMessages(resultMessages);
+  const title = name ?? text.unnamed;
+  const facts: Row[] = [today(language), [text.level, roomText[room.level]]];
+  const sections = roomSections(room, result, language);
+
+  return (
+    <ReportDocument
+      kind={text.title}
+      title={title}
+      // The facts follow the title with no blank line.
+      blocks={[facts.map(line).join('\n'), ...sections.map(sectionText)]}
+      back={back}
+      onBack={onBack}
+    >
+      {list(facts)}
+      {sections.map((section) => sectionView(section))}
+    </ReportDocument>
+  );
+}
+
+/** The figures of the job screen, as rows. */
+function totalsSection(count: number, totals: JobTotals, language: Language): Section {
+  const text = jobsMessages[language];
+  const costText = costMessages[language];
+  const { monthly } = totals;
+  return {
+    heading: reportMessages[language].totals,
+    rows: [
+      [text.rooms, formatNumber(count, language)],
+      [text.capacity, btuh(totals.capacity, language)],
+      ...(monthly
+        ? (['inverter', 'conventional'] as const).flatMap((kind): Row[] => [
+            [`${costText[kind]}: ${costText.use}`, formatNumber(monthly[kind].useKwh, language)],
+            [`${costText[kind]}: ${costText.cost}`, money(monthly[kind].cost, language)],
+          ])
+        : []),
+    ],
+    notes: [
+      ...(totals.unsized > 0 ? [`${text.unsized}: ${totals.unsized}`] : []),
+      ...(totals.uncosted > 0 ? [`${text.uncosted}: ${totals.uncosted}`] : []),
+      ...(monthly ? [text.estimate] : []),
+    ],
+  };
+}
+
+type JobProps = {
+  job: SavedJob;
+  rooms: readonly SavedRoom[];
+  onBack: () => void;
+};
+
+/** The job's totals and each of its rooms as one document. */
+export function JobReport({ job, rooms, onBack }: JobProps) {
+  const { language } = useLanguage();
+  const text = useMessages(reportMessages);
+  const roomText = useMessages(roomMessages);
+  const { incomplete } = useMessages(roomsMessages);
+  const { backToJob } = useMessages(jobsMessages);
+  const price = loadPrice();
+
+  const members = rooms
+    .filter((saved) => saved.jobId === job.id)
+    .map((saved) => ({ saved, ...roomFigures(saved, price) }));
+  const date = today(language);
+  const totals = totalsSection(members.length, jobTotals(members), language);
+  const reports = members.map(({ saved }) => {
+    const room = translateRoom(saved.room, saved.language, language);
+    const result = roomResult(room, language);
+    const facts: Row[] = [[text.level, roomText[room.level]]];
+    // Refused answers have no figures, and listing them with defaults would mislead.
+    const sections = result.ok ? roomSections(room, result, language) : [];
+    return { id: saved.id, name: saved.name, facts, sections, missing: !result.ok };
+  });
+
+  return (
+    <ReportDocument
+      kind={text.jobTitle}
+      title={job.name}
+      blocks={[
+        line(date),
+        sectionText(totals),
+        ...reports.flatMap(({ name, facts, sections, missing }) => [
+          [name, ...facts.map(line), ...(missing ? [incomplete] : [])].join('\n'),
+          ...sections.map(sectionText),
+        ]),
+      ]}
+      back={backToJob}
+      onBack={onBack}
+    >
+      {list([date])}
+      {sectionView(totals)}
+      {reports.map(({ id, name, facts, sections, missing }) => (
+        <section key={id} class="report-room">
+          <h3>{name}</h3>
+          {list(facts)}
+          {missing && <p class="result-note">{incomplete}</p>}
+          {sections.map((section) => sectionView(section, 'h4'))}
+        </section>
+      ))}
+    </ReportDocument>
   );
 }
