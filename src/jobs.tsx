@@ -212,7 +212,7 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
   const { language } = useLanguage();
   const text = useMessages(jobsMessages);
   const roomsText = useMessages(roomsMessages);
-  const { quick, detailed } = useMessages(roomMessages);
+  const roomText = useMessages(roomMessages);
   const reportText = useMessages(reportMessages);
   const [mode, setMode] = useState<'view' | 'add' | 'rename' | 'remove'>('view');
   const { heading, focus } = useTitle();
@@ -245,7 +245,7 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
             const area = parseNumber(saved.room.area, saved.language);
             const details = [
               area === undefined ? undefined : `${formatNumber(area, language)} m²`,
-              saved.room.level === 'quick' ? quick : detailed,
+              roomText[saved.room.level],
             ].filter(Boolean);
             return (
               <li key={saved.id}>

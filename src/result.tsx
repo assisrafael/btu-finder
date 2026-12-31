@@ -21,7 +21,7 @@ type Props = {
   onRoomChange: (room: Room) => void;
   onBack: () => void;
   onReport: () => void;
-  /** Absent when the room is already at the detailed level. */
+  /** Absent when the room is already at the full level. */
   onRefine?: (() => void) | undefined;
   /** Shown after the figures, above the buttons. */
   children?: ComponentChildren;

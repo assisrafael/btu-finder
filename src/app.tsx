@@ -61,7 +61,7 @@ export function App() {
   }, []);
 
   useLayoutEffect(() => {
-    document.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [refusals]);
 
   // The button pressed is gone with its screen: leave the focus on the level that is chosen.
@@ -152,7 +152,7 @@ export function App() {
   }
 
   function refine() {
-    changeRoom({ ...room, level: 'detailed' });
+    changeRoom({ ...room, level: room.level === 'quick' ? 'detailed' : 'full' });
     setEntering(true);
     back();
   }
@@ -219,7 +219,7 @@ export function App() {
           onRoomChange={changeRoom}
           onBack={back}
           onReport={() => show({ view: 'report', jobId })}
-          onRefine={room.level === 'quick' ? refine : undefined}
+          onRefine={room.level === 'full' ? undefined : refine}
         >
           <SaveRoom name={name} onSave={save} />
         </Result>

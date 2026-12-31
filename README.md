@@ -5,8 +5,9 @@ cost and electrical guidance.
 
 The app estimates the size to buy from four questions about a room (the quick level of
 [the calculation rules](docs/CALCULATIONS.md)). The same room can be refined with questions about
-windows, walls, roof, floor, use and climate (the detailed level), and the result shows how much each
-factor adds. The result also compares the estimated monthly electricity use and cost of an inverter
+windows, walls, roof, floor, use and climate (the detailed level), and then with the city, materials,
+colours and orientation of the walls and roof and the outdoor air taken in (the full level,
+[full thermal load rules](docs/THERMAL_LOAD.md)). The result shows how much each factor adds. The result also compares the estimated monthly electricity use and cost of an inverter
 and a conventional unit; the electricity price typed there is kept on the device. It also suggests a
 typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, or says that there is
 no reliable figure.

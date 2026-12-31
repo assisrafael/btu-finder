@@ -26,14 +26,18 @@ type NumberKey =
 const MAX_WINDOWS = 4;
 
 /** Lists an answer's choices with their labels, in the order the labels are written. */
-function options<T extends string>(labels: Record<T, string>) {
+export function options<T extends string>(labels: Record<T, string>) {
   return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 }
 
-/** The questions the detailed level adds to the quick ones (docs/CALCULATIONS.md 4.2). */
+/**
+ * The questions the detailed level adds to the quick ones (docs/CALCULATIONS.md 4.2). The full level
+ * asks them too, except the two it replaces with closer ones: wall construction and climate.
+ */
 export function DetailQuestions({ room, onChange, invalid }: Props) {
   const { language } = useLanguage();
   const text = useMessages(roomMessages);
+  const full = room.level === 'full';
 
   // What an untouched question shows: its default, or nothing while it cannot be worked out.
   const number = (value: string) => parseNumber(value, language) ?? NaN;
@@ -132,13 +136,15 @@ export function DetailQuestions({ room, onChange, invalid }: Props) {
         {numberField('southWall', 0)}
         {numberField('otherWall', defaults.otherWall)}
         {numberField('innerWall', defaults.innerWall)}
-        <Segmented
-          legend={text.wallType}
-          layout="column"
-          options={options(text.wallTypes)}
-          value={room.wallType ?? 'light'}
-          onChange={(wallType) => onChange({ ...room, wallType })}
-        />
+        {!full && (
+          <Segmented
+            legend={text.wallType}
+            layout="column"
+            options={options(text.wallTypes)}
+            value={room.wallType ?? 'light'}
+            onChange={(wallType) => onChange({ ...room, wallType })}
+          />
+        )}
         <Segmented
           legend={text.roof}
           layout="column"
@@ -154,7 +160,7 @@ export function DetailQuestions({ room, onChange, invalid }: Props) {
         />
       </Card>
       <Card>
-        <h2 class="card-title">{text.useTitle}</h2>
+        <h2 class="card-title">{full ? text.useOnlyTitle : text.useTitle}</h2>
         <Segmented
           legend={text.activity}
           layout="column"
@@ -171,13 +177,15 @@ export function DetailQuestions({ room, onChange, invalid }: Props) {
         />
         {numberField('lampPower', defaults.lampPower)}
         {numberField('equipmentPower', defaults.equipmentPower)}
-        <Segmented
-          legend={text.climate}
-          layout="column"
-          options={options(text.climates)}
-          value={room.climate ?? 'hot'}
-          onChange={(climate) => onChange({ ...room, climate })}
-        />
+        {!full && (
+          <Segmented
+            legend={text.climate}
+            layout="column"
+            options={options(text.climates)}
+            value={room.climate ?? 'hot'}
+            onChange={(climate) => onChange({ ...room, climate })}
+          />
+        )}
       </Card>
     </>
   );

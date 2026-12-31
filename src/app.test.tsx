@@ -213,7 +213,8 @@ test('refines a quick result, keeping the answers and using the detailed default
   expect(card()).toContain('8.610 BTU/h');
   expect(rows().map((row) => row[1])).toEqual([1190, 298, 631, 975, 2381, 619, 785, 487, 461, 783]);
   expect(sum()).toBe(8610);
-  expect(screen.queryByRole('button', { name: 'Refinar com mais detalhes' })).toBeNull();
+  // The full level is still to be offered.
+  screen.getByRole('button', { name: 'Refinar com mais detalhes' });
 });
 
 test('matches a worked example with every detailed answer, and keeps it across levels', () => {
