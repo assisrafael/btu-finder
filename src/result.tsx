@@ -67,7 +67,7 @@ export function Result({
       </Card>
       <div class="result-actions">
         {children}
-        <Button variant="secondary" onClick={onReport}>
+        <Button variant="secondary" icon="share" onClick={onReport}>
           {text.share}
         </Button>
       </div>

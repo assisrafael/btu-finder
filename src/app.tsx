@@ -26,6 +26,7 @@ import {
 import { RoomList, SaveRoom } from './rooms.tsx';
 import { Settings } from './settings.tsx';
 import { Button } from './ui/button.tsx';
+import { Icon } from './ui/icon.tsx';
 import { Tabs } from './ui/tabs.tsx';
 import { focusTitle, TopBar } from './ui/top-bar.tsx';
 import { UndoNotice, type UndoOffer } from './ui/undo-notice.tsx';
@@ -299,6 +300,7 @@ export function App() {
           ) : (
             screen === 'result' && (
               <button type="button" class="top-action" onClick={edit}>
+                <Icon name="edit" />
                 {text.edit}
               </button>
             )
@@ -383,7 +385,9 @@ export function App() {
           <UndoNotice offer={undo} undoLabel={roomsText.undo} />
           {screen === 'form' && <SeeSize />}
           {screen === 'list' && (
-            <Button onClick={() => enter(NEW_ROOM)}>{roomsText.newRoom}</Button>
+            <Button icon="add" onClick={() => enter(NEW_ROOM)}>
+              {roomsText.newRoom}
+            </Button>
           )}
           {screen === 'jobs' && (
             <NewJob draft={jobDraft} onDraft={setJobDraft} onCreate={createJob} />

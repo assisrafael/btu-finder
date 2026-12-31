@@ -133,21 +133,21 @@ function RoomMenu({ saved, jobs, onRename, onMove, onRemove, onClose }: MenuProp
               {text.inJob}: {job.name}
             </p>
           )}
-          <Button variant="secondary" onClick={() => setStep('rename')}>
+          <Button variant="secondary" icon="edit" onClick={() => setStep('rename')}>
             {text.rename}
           </Button>
           {job ? (
-            <Button variant="secondary" onClick={() => move(undefined)}>
+            <Button variant="secondary" icon="takeOut" onClick={() => move(undefined)}>
               {text.takeOut}
             </Button>
           ) : jobs.length > 0 ? (
-            <Button variant="secondary" onClick={() => setStep('job')}>
+            <Button variant="secondary" icon="addToJob" onClick={() => setStep('job')}>
               {text.addToJob}
             </Button>
           ) : (
             <p class="notice">{text.noJobs}</p>
           )}
-          <Button variant="secondary" onClick={() => onRemove(saved)}>
+          <Button variant="secondary" icon="remove" danger onClick={() => onRemove(saved)}>
             {text.remove}
           </Button>
         </>
@@ -211,7 +211,7 @@ export function SaveRoom({ name: savedName, draft, onDraft, onSave }: SaveProps)
 
   return (
     <>
-      <Button buttonRef={menu.button} onClick={menu.show}>
+      <Button icon="save" buttonRef={menu.button} onClick={menu.show}>
         {text.save}
       </Button>
       {menu.open && (

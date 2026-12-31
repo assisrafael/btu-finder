@@ -294,7 +294,7 @@ function ReportDocument({ kind, title, blocks, children }: DocumentProps) {
       <Actions>
         <Button onClick={() => window.print()}>{text.print}</Button>
         {typeof navigator.share === 'function' && (
-          <Button variant="secondary" onClick={share}>
+          <Button variant="secondary" icon="share" onClick={share}>
             {text.share}
           </Button>
         )}

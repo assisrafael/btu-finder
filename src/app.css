@@ -175,17 +175,31 @@ html:has(.undo-offer) {
 
 /* A button with words at the far end of the top bar. */
 .top-action {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   min-width: 48px;
   min-height: 48px;
   margin: 0 -0.75rem 0 auto;
-  padding: 0 0.75rem;
+  padding: 0 0.5rem;
   background: transparent;
   border: 0;
   border-radius: var(--radius-pill);
   color: var(--primary);
   font-weight: 800;
   cursor: pointer;
+}
+
+/* An action's drawing, beside its word, in the same style as the tabs'. */
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* The main button or the tabs, fixed at the bottom without covering the end of the page. */
@@ -418,7 +432,15 @@ html:has(.undo-offer) {
 /* Side by side, or one alone on the whole width. */
 .result-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+/* Less padding leaves room for the drawing; on a narrow phone the two may still need two lines. */
+.result-actions .button {
+  flex: 1;
+  width: auto;
+  padding-inline: 0.75rem;
 }
 
 /* The whole closed card is the header, so that all of it opens the section. */
@@ -657,6 +679,18 @@ html:has(.undo-offer) {
 .button-secondary {
   background: transparent;
   color: var(--primary);
+}
+
+.button:has(> .icon) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.button-danger {
+  border-color: var(--error);
+  color: var(--error);
 }
 
 .list-title,
