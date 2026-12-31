@@ -1,28 +1,30 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber, parseNumber } from './numbers.ts';
-import { roomMessages } from './room.messages.ts';
 import { roomResult } from './room.ts';
 import { roomsMessages } from './rooms.messages.ts';
-import type { SavedRoom } from './rooms.storage.ts';
-import { Actions, Button } from './ui/button.tsx';
+import type { SavedJob, SavedRoom } from './rooms.storage.ts';
+import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
+import { Menu, MenuButton } from './ui/menu.tsx';
 import { focusTitle } from './ui/top-bar.tsx';
 
 type ListProps = {
   rooms: readonly SavedRoom[];
+  jobs: readonly SavedJob[];
   unreadable: boolean;
   /** Set when coming back to the list, to take a screen reader and the view to it. */
   focus: boolean;
-  onNew: () => void;
   onOpen: (saved: SavedRoom) => void;
   onRename: (id: string, name: string) => void;
-  onRemove: (id: string) => void;
+  /** `undefined` takes the room out of its job. */
+  onMove: (id: string, jobId: string | undefined) => void;
+  onRemove: (saved: SavedRoom) => void;
 };
 
 /** The first screen: the rooms saved on this device. */
-export function RoomList({ rooms, unreadable, focus, onNew, ...actions }: ListProps) {
+export function RoomList({ rooms, unreadable, focus, ...actions }: ListProps) {
   const text = useMessages(roomsMessages);
 
   useLayoutEffect(() => {
@@ -37,44 +39,30 @@ export function RoomList({ rooms, unreadable, focus, onNew, ...actions }: ListPr
         <ul class="rooms">
           {rooms.map((saved) => (
             <li key={saved.id}>
-              <RoomItem
-                saved={saved}
-                {...actions}
-                onRemove={(id) => {
-                  actions.onRemove(id);
-                  focusTitle();
-                }}
-              />
+              <RoomItem saved={saved} {...actions} />
             </li>
           ))}
         </ul>
       )}
-      <Actions>
-        <Button onClick={onNew}>{text.newRoom}</Button>
-      </Actions>
     </>
   );
 }
 
-type ItemProps = Pick<ListProps, 'onOpen' | 'onRename' | 'onRemove'> & { saved: SavedRoom };
+type ItemProps = Omit<ListProps, 'rooms' | 'unreadable' | 'focus'> & { saved: SavedRoom };
 
-function RoomItem({ saved, onOpen, onRename, onRemove }: ItemProps) {
+/** A room as a card that opens it, with a menu of what else can be done with it. */
+function RoomItem({ saved, onOpen, ...actions }: ItemProps) {
   const { language } = useLanguage();
   const text = useMessages(roomsMessages);
-  const roomText = useMessages(roomMessages);
-  const [mode, setMode] = useState<'view' | 'rename' | 'remove'>('view');
-  const [name, setName] = useState('');
-  const [missing, setMissing] = useState(false);
-  const item = useRef<HTMLDivElement>(null);
-  const previous = useRef(mode);
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(open);
 
-  // The button pressed is gone: focus the name field, the way out, or the button to open.
+  // The menu is gone: back to the button that opened it.
   useLayoutEffect(() => {
-    if (previous.current === mode) return;
-    previous.current = mode;
-    const target = { view: 'button', rename: 'input', remove: 'button:last-of-type' }[mode];
-    item.current?.querySelector<HTMLElement>(target)?.focus();
-  }, [mode]);
+    if (wasOpen.current && !open) button.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   const result = roomResult(saved.room, saved.language);
   const area = parseNumber(saved.room.area, saved.language);
@@ -85,81 +73,108 @@ function RoomItem({ saved, onOpen, onRename, onRemove }: ItemProps) {
       : `${formatNumber(result.size, language)} BTU/h`;
   const details = [
     area === undefined ? undefined : `${formatNumber(area, language)} m²`,
-    roomText[saved.room.level],
     capacity,
   ].filter(Boolean);
 
-  function rename() {
-    if (name.trim() === '') {
-      setMissing(true);
-      return;
-    }
-    onRename(saved.id, name.trim());
-    setMode('view');
+  return (
+    <>
+      <section class="card card-surface room-card">
+        <div class="room-card-text">
+          <h3 class="room-name">
+            <button
+              type="button"
+              class="room-open"
+              data-room={saved.id}
+              onClick={() => onOpen(saved)}
+            >
+              {saved.name}
+            </button>
+          </h3>
+          <p class="room-details">{details.join(' · ')}</p>
+        </div>
+        <MenuButton
+          buttonRef={button}
+          label={`${text.options}: ${saved.name}`}
+          onClick={() => setOpen(true)}
+        />
+      </section>
+      {open && <RoomMenu saved={saved} {...actions} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+type MenuProps = Omit<ItemProps, 'onOpen'> & { onClose: () => void };
+
+function RoomMenu({ saved, jobs, onRename, onMove, onRemove, onClose }: MenuProps) {
+  const text = useMessages(roomsMessages);
+  const [step, setStep] = useState<'actions' | 'rename' | 'job'>('actions');
+  const [name, setName] = useState(saved.name);
+  const [missing, setMissing] = useState(false);
+  const job = jobs.find((other) => other.id === saved.jobId);
+
+  function move(jobId: string | undefined) {
+    onMove(saved.id, jobId);
+    onClose();
   }
 
   return (
-    <Card>
-      <div ref={item} class="room-item">
-        <h3 class="room-name">{saved.name}</h3>
-        <p class="room-details">{details.join(' · ')}</p>
-        {mode === 'view' && (
-          <>
-            <Button label={`${text.open} ${saved.name}`} onClick={() => onOpen(saved)}>
-              {text.open}
+    <Menu title={saved.name} closeLabel={text.close} onClose={onClose} step={step}>
+      {step === 'actions' && (
+        <>
+          {job && (
+            <p class="room-details">
+              {text.inJob}: {job.name}
+            </p>
+          )}
+          <Button variant="secondary" onClick={() => setStep('rename')}>
+            {text.rename}
+          </Button>
+          {job ? (
+            <Button variant="secondary" onClick={() => move(undefined)}>
+              {text.takeOut}
             </Button>
-            <Button
-              variant="secondary"
-              label={`${text.rename} ${saved.name}`}
-              onClick={() => {
-                setName(saved.name);
-                setMissing(false);
-                setMode('rename');
-              }}
-            >
-              {text.rename}
+          ) : jobs.length > 0 ? (
+            <Button variant="secondary" onClick={() => setStep('job')}>
+              {text.addToJob}
             </Button>
-            <Button
-              variant="secondary"
-              label={`${text.remove} ${saved.name}`}
-              onClick={() => setMode('remove')}
-            >
-              {text.remove}
-            </Button>
-          </>
-        )}
-        {mode === 'rename' && (
-          <form
-            class="room-item"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              rename();
-            }}
-          >
-            <Field
-              label={text.name}
-              value={name}
-              onInput={setName}
-              error={missing && name.trim() === '' ? text.nameMissing : undefined}
-            />
-            <Button type="submit">{text.saveName}</Button>
-            <Button variant="secondary" onClick={() => setMode('view')}>
-              {text.cancel}
-            </Button>
-          </form>
-        )}
-        {mode === 'remove' && (
-          <>
-            <p class="room-confirm">{text.confirmRemove}</p>
-            <Button onClick={() => onRemove(saved.id)}>{text.remove}</Button>
-            <Button variant="secondary" onClick={() => setMode('view')}>
-              {text.cancel}
-            </Button>
-          </>
-        )}
-      </div>
-    </Card>
+          ) : (
+            <p class="notice">{text.noJobs}</p>
+          )}
+          <Button variant="secondary" onClick={() => onRemove(saved)}>
+            {text.remove}
+          </Button>
+        </>
+      )}
+      {step === 'rename' && (
+        <form
+          class="room-item"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (name.trim() === '') {
+              setMissing(true);
+              return;
+            }
+            onRename(saved.id, name.trim());
+            onClose();
+          }}
+        >
+          <Field
+            label={text.name}
+            value={name}
+            onInput={setName}
+            error={missing && name.trim() === '' ? text.nameMissing : undefined}
+          />
+          <Button type="submit">{text.saveName}</Button>
+        </form>
+      )}
+      {step === 'job' &&
+        jobs.map((other) => (
+          <Button key={other.id} variant="secondary" onClick={() => move(other.id)}>
+            {other.name}
+          </Button>
+        ))}
+    </Menu>
   );
 }
 

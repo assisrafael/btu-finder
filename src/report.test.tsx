@@ -59,7 +59,7 @@ test('lists the defaults used at the detailed level, in the chosen language', ()
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
-  press('Open Sala');
+  press('Sala');
   press('See the size');
   press('Share or print');
 

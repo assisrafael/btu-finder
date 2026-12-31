@@ -112,9 +112,9 @@ test('keeps every answer on reopening and on going to a simpler level, in both l
   first.unmount();
 
   renderApp();
-  expect(page()).toContain('20 m² · Completo · 24.000 BTU/h');
+  expect(page()).toContain('20 m² · 24.000 BTU/h');
   chooseLanguage('English');
-  press('Open Escritório');
+  press('Escritório');
   choose('Quick');
   choose('Detailed');
   expect(checked('Local climate')).toEqual(['Very hot']);
@@ -144,7 +144,7 @@ test('keeps the answers only the full level asks', () => {
   first.unmount();
 
   renderApp();
-  press('Abrir Quarto');
+  press('Quarto');
   expect(city()).toBe('Curitiba');
   expect(checked(/De que são feitas/)).toEqual(['Tijolo maciço de 10 cm']);
   expect(checked(/embaixo das telhas/)).toEqual(['Forro de gesso']);
@@ -178,7 +178,7 @@ test('opens a room saved before the full level unchanged', () => {
   });
   localStorage.setItem(ROOMS_KEY, text);
   renderApp();
-  press('Abrir Sala');
+  press('Sala');
   expect(checked('Nível de detalhe')).toEqual(['Detalhado']);
   expect(checked('Clima local')).toEqual([expect.stringContaining('Ameno')]);
   expect(localStorage.getItem(ROOMS_KEY)).toBe(text);

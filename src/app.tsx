@@ -15,13 +15,17 @@ import {
   removeJob,
   removeRoom,
   renameJob,
+  restoreRoom,
   updateRoom,
+  type RemovedRoom,
   type SavedRoom,
 } from './rooms.storage.ts';
 import { RoomList, SaveRoom } from './rooms.tsx';
 import { Settings } from './settings.tsx';
+import { Button } from './ui/button.tsx';
 import { Tabs } from './ui/tabs.tsx';
-import { TopBar } from './ui/top-bar.tsx';
+import { focusTitle, TopBar } from './ui/top-bar.tsx';
+import { UndoNotice, type UndoOffer } from './ui/undo-notice.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
 type TabView = 'list' | 'jobs';
@@ -47,6 +51,10 @@ export function App() {
   // The saved room being worked on, whose changes are kept as they are made.
   const [openId, setOpenId] = useState<string>();
   const [failed, setFailed] = useState(false);
+  // Offered until the next change to what is saved, on whatever screen.
+  const [undo, setUndo] = useState<UndoOffer>();
+  // The room just brought back, which takes the focus.
+  const [restored, setRestored] = useState<string>();
   // Names typed and not yet saved, kept while other screens are visited.
   const [roomDraft, setRoomDraft] = useState('');
   const [jobDraft, setJobDraft] = useState('');
@@ -79,7 +87,18 @@ export function App() {
     setEntering(false);
   }, [entering, view]);
 
+  useLayoutEffect(() => {
+    if (restored === undefined) return;
+    const card = [...document.querySelectorAll<HTMLElement>('[data-room]')].find(
+      (element) => element.dataset.room === restored,
+    );
+    if (card) card.focus();
+    else focusTitle();
+    setRestored(undefined);
+  }, [restored]);
+
   function kept(ok: boolean) {
+    if (ok) setUndo(undefined);
     setFailed(!ok);
     setStored(loadRooms());
   }
@@ -128,10 +147,19 @@ export function App() {
     kept(id !== undefined);
   }
 
-  function remove(id: string) {
-    const ok = removeRoom(id);
+  function remove({ id, name }: SavedRoom) {
+    const { ok, removed } = removeRoom(id);
     if (ok && id === openId) clear();
     kept(ok);
+    if (removed) {
+      setUndo({ message: `${roomsText.removed}: ${name}`, onUndo: () => restore(removed) });
+    }
+  }
+
+  function restore(removed: RemovedRoom) {
+    const ok = restoreRoom(removed);
+    kept(ok);
+    if (ok) setRestored(removed.id);
   }
 
   function createJob(newName: string) {
@@ -236,11 +264,12 @@ export function App() {
       {screen === 'list' ? (
         <RoomList
           rooms={stored.rooms}
+          jobs={stored.jobs}
           unreadable={stored.unreadable}
           focus={left}
-          onNew={() => enter(NEW_ROOM)}
           onOpen={open}
           onRename={(id, newName) => kept(updateRoom(id, { name: newName }))}
+          onMove={(id, jobId) => kept(updateRoom(id, { jobId }))}
           onRemove={remove}
         />
       ) : screen === 'jobs' ? (
@@ -302,14 +331,18 @@ export function App() {
           />
         </>
       )}
-      {(tab || screen === 'form' || failed) && (
+      {(tab || screen === 'form' || failed || undo) && (
         <div class="bottom-bar">
           {failed && (
             <p class="notice save-failed" role="alert">
               {roomsText.saveFailed}
             </p>
           )}
+          <UndoNotice offer={undo} undoLabel={roomsText.undo} />
           {screen === 'form' && <SeeSize />}
+          {screen === 'list' && (
+            <Button onClick={() => enter(NEW_ROOM)}>{roomsText.newRoom}</Button>
+          )}
           {tab && (
             <Tabs
               label={text.sections}
