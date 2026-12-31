@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { LANGUAGE_KEY, LanguageProvider } from './i18n.tsx';
+import { ROOMS_KEY } from './rooms.storage.ts';
 import { chooseLanguage } from './test-language.ts';
 
 // The app opens on the saved rooms: go on to the questions.
@@ -99,7 +100,6 @@ test('answers a worked example with the size to buy and the need', () => {
   press('Voltar');
   chooseLanguage('English');
   press('Sala');
-  press('See the size');
   expect(card()).toContain('Buy this size12,000 BTU/h');
   expect(need()).toBe('Calculated need: 11,940 BTU/h');
   expect(card()).toContain('is an estimate');
@@ -378,7 +378,6 @@ test('matches a worked example with every detailed answer, and keeps it across l
   press('Voltar');
   chooseLanguage('English');
   press('Sala');
-  press('See the size');
   expect(sum()).toBe(13238);
 });
 
@@ -398,4 +397,103 @@ test('explains refused detailed answers, which the quick level does not ask', ()
   choose('Rápido');
   press('Ver o tamanho');
   expect(card()).toContain('12.000 BTU/h');
+});
+
+// A room saved on this device, in the job "Casa".
+function storeRoom(area: string) {
+  const room = { level: 'quick', area, people: '2', devices: '2', strongSun: false };
+  localStorage.setItem(
+    ROOMS_KEY,
+    JSON.stringify({
+      version: 1,
+      jobs: [{ id: 'j', name: 'Casa' }],
+      rooms: [{ id: 'a', name: 'Sala', language: 'pt-BR', jobId: 'j', room }],
+    }),
+  );
+  render(
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>,
+  );
+}
+
+// The device's own back button: wait for the browser to restore the entry before.
+const deviceBack = () =>
+  act(async () => {
+    const popped = new Promise((done) => window.addEventListener('popstate', done, { once: true }));
+    history.back();
+    await popped;
+  });
+const arrowBack = () => press('Voltar');
+
+const origins = [
+  ['Rooms', () => {}, 'Ambientes'],
+  [
+    'a job',
+    () => {
+      press('Obras');
+      press('Casa');
+    },
+    'Casa',
+  ],
+] as const;
+
+describe.each([
+  ['the arrow', arrowBack],
+  ["the device's back button", deviceBack],
+])('with %s', (_, back) => {
+  test.each(origins)('a saved room opened from %s is left in one step', async (_, go, origin) => {
+    storeRoom('16,9');
+    go();
+    press('Sala');
+    expect(answer().textContent).toBe('Compre este tamanho');
+    expect(document.activeElement).toBe(answer());
+    await back();
+    expect(title()).toBe(origin);
+  });
+
+  test.each(origins)('edits a saved room opened from %s', async (_, go, origin) => {
+    storeRoom('16,9');
+    go();
+    press('Sala');
+    press('Editar');
+    await back();
+    expect(card()).toContain('12.000 BTU/h');
+
+    press('Editar');
+    type('Área do ambiente (m²)', '30');
+    press('Ver o tamanho');
+    expect(card()).toContain('22.000 BTU/h');
+    press('Compartilhar');
+    await back();
+    press('Deixar mais preciso');
+    await back();
+    expect(card()).toContain('BTU/h');
+    await back();
+    expect(title()).toBe(origin);
+  });
+
+  test.each(origins)('leaves for %s when an edit leaves no result', async (_, go, origin) => {
+    storeRoom('16,9');
+    go();
+    press('Sala');
+    press('Editar');
+    type('Área do ambiente (m²)', '');
+    await back();
+    // The history ends there too, not only the screen.
+    await vi.waitFor(() => expect(history.state?.view ?? 'list').toMatch(/^(list|job)$/));
+    expect(title()).toBe(origin);
+  });
+
+  test.each(origins)('opens an incomplete room from %s on the questions', async (_, go, origin) => {
+    storeRoom('');
+    go();
+    press('Sala');
+    expect(value('Área do ambiente (m²)')).toBe('');
+    type('Área do ambiente (m²)', '16,9');
+    press('Ver o tamanho');
+    expect(card()).toContain('12.000 BTU/h');
+    await back();
+    expect(title()).toBe(origin);
+  });
 });

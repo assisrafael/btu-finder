@@ -62,7 +62,9 @@ test('totals three rooms, follows a change and persists after reopening', () => 
   expect(text('.job-room-size')).toEqual(Array(3).fill('12.000 BTU/h'));
 
   press('A');
+  press('Editar');
   type('Área do ambiente (m²)', '30');
+  press('Ver o tamanho');
   press('Voltar');
   expect(summary()).toEqual(['3', '46.000 BTU/h']);
 

@@ -69,17 +69,15 @@ test('speaks English too, and keeps the voltage with the room until cleared', ()
   press('Voltar');
   chooseLanguage('English');
   press('Sala');
-  press('See the size');
   expect(figures()).toEqual(['16 A', '2.5 mm²']);
   expect(screen.getByText(/^Typical values only/)).toBeTruthy();
   choose('380 V');
   expect(screen.getByText(/^No reliable figure for/)).toBeTruthy();
 
-  press('Back');
+  press('Edit');
   press('See the size');
   expect(chosen('380 V')).toBe(true);
 
-  press('Back');
   press('Back');
   press('New room');
   type('Room area (m²)', '16.9');
