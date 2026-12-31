@@ -28,7 +28,7 @@ const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { nam
 const city = () => screen.getByLabelText<HTMLSelectElement>(/Cidade|city/).value;
 const chooseCity = (name: string) =>
   fireEvent.change(screen.getByLabelText(/Cidade|city/), { target: { value: name } });
-const page = () => document.querySelector('main')!.textContent;
+const page = () => document.querySelector('main')!.textContent!.replaceAll('\u00a0', ' ');
 const WALLS = /outras paredes externas\?|other outside walls face/;
 
 // Example F2 of docs/THERMAL_LOAD.md, answered from a saved room up: 23,642 BTU/h, so 24,000.
