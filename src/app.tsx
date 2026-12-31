@@ -8,6 +8,7 @@ import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
 import { Header } from './ui/header.tsx';
 import { Segmented } from './ui/segmented.tsx';
+import { UpdateNotice } from './update-notice.tsx';
 
 // A preview of the controls: the quick estimate replaces it.
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
 
   return (
     <main class="screen">
+      <UpdateNotice />
       <LanguageSwitch legend={text.language} onChange={changeLanguage} />
       <Header kicker={text.kicker} title="BTU Finder" />
       <Card>

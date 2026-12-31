@@ -25,6 +25,20 @@ pnpm check      # formatting, code style, types, tests and build (what CI runs)
 pnpm format     # fix formatting
 ```
 
+## Install and offline use
+
+The published app can be installed from the browser (its menu, or the icon in the address bar; on
+iPhone and iPad, **Share → Add to Home Screen**) and then opens in its own window. There is no app
+store release.
+
+After one visit online it works with no connection: the build writes `sw.js`, a service worker
+(`src/sw.js`) that keeps a copy of every built file, including the font. A newly published version is
+downloaded when the app is opened or brought back to the front; the app then shows a notice, and
+reloads only when its button is pressed. What is saved on the device is not touched.
+
+This runs only in the built app (`pnpm build`, then `pnpm preview`), not in `pnpm dev`. The icons are
+in `public/icons/`: the PNG files are rendered from the SVG files next to them.
+
 ## Languages
 
 The app is in Portuguese (Brazil) until English is chosen; the choice is kept on the device. Each

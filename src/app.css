@@ -254,6 +254,17 @@ button {
   color: var(--primary);
 }
 
+/* Read out when the notice appears, so it stays in the page while empty, taking no room. */
+.update-region:empty {
+  margin-bottom: -1rem;
+}
+
+.update-region p {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+
 /* Forced colours drop backgrounds: keep the selected pill recognisable. */
 @media (forced-colors: active) {
   .segment input:checked + span {
