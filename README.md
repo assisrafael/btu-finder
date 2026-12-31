@@ -15,6 +15,10 @@ A room can be saved under a name from its result. The first screen lists the sav
 opened, renamed and deleted; changes to an opened room are saved as they are made. Rooms are kept on
 the device only (`localStorage`, format in `src/rooms.storage.ts`).
 
+Saved rooms can be grouped into jobs, one per client or property. A job shows the number of rooms, the
+total capacity to buy and the total monthly use and cost, inverter and conventional apart. A room
+belongs to at most one job, and deleting a job keeps its rooms.
+
 Everything runs in the browser: there is no server, account or analytics.
 
 ## Run

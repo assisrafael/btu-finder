@@ -16,9 +16,11 @@ type Props = {
   onSubmit: () => void;
   onClear: () => void;
   onList: () => void;
+  /** Says where `onList` goes, when that is not the saved rooms. */
+  listLabel?: string | undefined;
 };
 
-export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList }: Props) {
+export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList, listLabel }: Props) {
   const text = useMessages(roomMessages);
   const { myRooms } = useMessages(roomsMessages);
 
@@ -87,7 +89,7 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList }:
           {text.clear}
         </Button>
         <Button variant="secondary" onClick={onList}>
-          {myRooms}
+          {listLabel ?? myRooms}
         </Button>
       </Actions>
     </form>
