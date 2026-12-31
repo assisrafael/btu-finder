@@ -289,6 +289,32 @@ button {
   background: var(--primary);
 }
 
+.cost-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.cost-table th,
+.cost-table td {
+  padding: 0.375rem 0.25rem;
+  text-align: right;
+}
+
+.cost-table tbody th {
+  padding-left: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.cost-table thead th {
+  font-weight: 800;
+}
+
+.cost-table tbody tr {
+  border-top: 1px solid var(--card-border);
+}
+
 .form {
   display: flex;
   flex: 1;

@@ -6,7 +6,9 @@ cost and electrical guidance.
 The app estimates the size to buy from four questions about a room (the quick level of
 [the calculation rules](docs/CALCULATIONS.md)). The same room can be refined with questions about
 windows, walls, roof, floor, use and climate (the detailed level), and the result shows how much each
-factor adds. Saving rooms, running cost and electrical guidance are not built yet.
+factor adds. The result also compares the estimated monthly electricity use and cost of an inverter
+and a conventional unit; the electricity price typed there is kept on the device. Saving rooms and
+electrical guidance are not built yet.
 
 Everything runs in the browser: there is no server, account or analytics.
 

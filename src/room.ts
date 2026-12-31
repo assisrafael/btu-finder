@@ -52,6 +52,10 @@ export interface Room {
   lampPower?: string;
   equipmentPower?: string;
   climate?: Climate;
+
+  // Asked on the result, for the running cost.
+  hoursPerDay?: string;
+  daysPerMonth?: string;
 }
 
 // The defaults of docs/CALCULATIONS.md 3.1, shown filled in so they can be seen and changed.
@@ -109,6 +113,8 @@ export function translateRoom(room: Room, from: Language, to: Language): Room {
     'innerWall',
     'lampPower',
     'equipmentPower',
+    'hoursPerDay',
+    'daysPerMonth',
   ] as const) {
     const text = room[key];
     if (text !== undefined) next[key] = translate(text);
