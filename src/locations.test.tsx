@@ -270,48 +270,16 @@ test('draws an icon beside each action, without changing its name', () => {
   expect(drawn('Adicionar imóvel')).toBe(true);
 });
 
-/** The "⋯" menu of a location in the list, which is opened first. */
-function manage(location: string) {
-  openDrawer();
-  press(`Opções: ${location}`);
-}
-
-test('renames a location in the list, on the main screen and in its report', () => {
-  renderApp();
-  saveQ1('Quarto');
-  manage('Minha casa');
-  press('Renomear');
-  type('Nome do imóvel', ' ');
-  press('Salvar nome');
-  expect(screen.getByText('Dê um nome ao imóvel.')).toBeTruthy();
-  type('Nome do imóvel', 'Praia');
-  press('Salvar nome');
-
-  expect(drawer()).toEqual(['Praia1 ambiente · 12.000 BTU/h']);
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Opções: Praia' }));
-  press('Fechar');
-  expect(title()).toBe('Praia');
-  press('Compartilhar relatório');
-  expect(title()).toBe('Praia');
-  expect(document.querySelector('.report')!.textContent).toContain('Praia');
-});
-
-test('keeps the first location named in the language when its name is left as it was', () => {
-  renderApp();
-  manage('Minha casa');
-  press('Renomear');
-  press('Salvar nome');
-  expect(localStorage.getItem(ROOMS_KEY)).toBeNull();
-});
-
-test('does not delete the only location', () => {
-  renderApp();
-  manage('Minha casa');
-  expect(button('Apagar')).toBeNull();
-  expect(screen.getByText(/único imóvel/)).toBeTruthy();
-});
-
-test('asks before deleting a location, then removes it and its rooms only', () => {
+/** The edit screen of the location on screen, from the main screen. */
+const edit = (location: string) => press(`Editar ${location}`);
+const nameField = () => screen.getByLabelText<HTMLInputElement>('Nome do imóvel');
+// What the back button of the device sends.
+const goBackOnDevice = (entry: unknown) =>
+  act(() => {
+    history.replaceState(entry, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+const twoLocations = () =>
   save(
     [savedRoom('Sala', 'a'), savedRoom('Loja 1', 'b')],
     [
@@ -319,30 +287,115 @@ test('asks before deleting a location, then removes it and its rooms only', () =
       { id: 'b', name: 'Bia' },
     ],
   );
+
+test('has no rename or delete control in the drawer', () => {
+  twoLocations();
+  renderApp();
+  openDrawer();
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getAllByRole('button').map((node) => node.textContent)).toEqual([
+    'Ana1 ambiente · 12.000 BTU/h',
+    'Bia1 ambiente · 12.000 BTU/h',
+    'Adicionar imóvel',
+    'Fechar',
+  ]);
+});
+
+test('has the pencil on the main screen only, also with no rooms', () => {
+  renderApp();
+  expect(button('Editar Minha casa')).toBeTruthy();
+  press('Ajustes');
+  expect(button('Editar Minha casa')).toBeNull();
+  press('Voltar');
+  edit('Minha casa');
+  expect(button('Editar Minha casa')).toBeNull();
+  expect(button('Ajustes')).toBeNull();
+  expect(nameField().value).toBe('Minha casa');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+});
+
+test('renames the location from its edit screen, refusing an empty name', () => {
+  renderApp();
+  saveQ1('Quarto');
+  edit('Minha casa');
+  type('Nome do imóvel', ' ');
+  press('Salvar');
+  expect(screen.getByText('Dê um nome ao imóvel.')).toBeTruthy();
+  expect(document.activeElement).toBe(nameField());
+  type('Nome do imóvel', ' Praia ');
+  press('Salvar');
+
+  expect(title()).toBe('Praia');
+  expect(stored().jobs[0].name).toBe('Praia');
+  expect(button('Editar Praia')).toBeTruthy();
+  openDrawer();
+  expect(drawer()).toEqual(['Praia1 ambiente · 12.000 BTU/h']);
+  press('Fechar');
+  press('Compartilhar relatório');
+  expect(document.querySelector('.report')!.textContent).toContain('Praia');
+});
+
+test('keeps the first location named in the language when its name is left as it was', () => {
+  renderApp();
+  edit('Minha casa');
+  press('Salvar');
+  expect(title()).toBe('Minha casa');
+  expect(localStorage.getItem(ROOMS_KEY)).toBeNull();
+  chooseLanguage('English');
+  expect(title()).toBe('My home');
+});
+
+test('asks before leaving the edit screen with an unsaved name', () => {
+  renderApp();
+  const main = history.state;
+  edit('Minha casa');
+  press('Voltar');
+  expect(screen.queryByRole('dialog')).toBeNull();
+
+  edit('Minha casa');
+  type('Nome do imóvel', 'Praia');
+  press('Voltar');
+  press('Continuar editando');
+  expect(nameField().value).toBe('Praia');
+  goBackOnDevice(main);
+  expect(screen.getByRole('dialog', { name: 'Descartar o que não foi salvo?' })).toBeTruthy();
+  press('Descartar');
+  expect(title()).toBe('Minha casa');
+  expect(localStorage.getItem(ROOMS_KEY)).toBeNull();
+  edit('Minha casa');
+  expect(nameField().value).toBe('Minha casa');
+});
+
+test('does not delete the only location', () => {
+  renderApp();
+  edit('Minha casa');
+  expect(button('Apagar')).toBeNull();
+  expect(screen.getByText(/único imóvel/)).toBeTruthy();
+});
+
+test('asks before deleting a location, then removes it and its rooms only', () => {
+  twoLocations();
   renderApp();
   const before = stored();
-  manage('Ana');
+  edit('Ana');
   press('Apagar');
   expect(screen.getByText(/ambientes deste imóvel também são apagados/)).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }));
   press('Cancelar');
   expect(stored()).toEqual(before);
-  expect(drawer()).toHaveLength(2);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Apagar' }));
 
-  press('Opções: Ana');
   press('Apagar');
-  press('Apagar');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Apagar' }));
   expect(stored().jobs).toEqual([{ id: 'b', name: 'Bia' }]);
   expect(stored().rooms).toEqual([savedRoom('Loja 1', 'b')]);
-  expect(drawer()).toEqual(['Bia1 ambiente · 12.000 BTU/h']);
-  expect(document.activeElement).toBe(listed('Bia'));
-  press('Fechar');
   expect(title()).toBe('Bia');
   expect(names()).toEqual(['Loja 1']);
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   expect(localStorage.getItem(LOCATION_KEY)).toBe('b');
 });
 
-test('stays on the location on screen when another is deleted, ending the offer to undo', () => {
+test('ends the offer to undo when a location is deleted', () => {
   renderApp();
   addLocation('Loja');
   saveQ1('Quarto');
@@ -350,13 +403,31 @@ test('stays on the location on screen when another is deleted, ending the offer 
   press('Apagar');
   choose('Minha casa');
   expect(button('Desfazer')).toBeTruthy();
-  manage('Loja');
+  choose('Loja');
+  edit('Loja');
   press('Apagar');
-  press('Apagar');
-  press('Fechar');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Apagar' }));
   expect(title()).toBe('Minha casa');
   expect(button('Desfazer')).toBeNull();
   expect(stored().rooms).toEqual([]);
+});
+
+test('renames and deletes a location in English', () => {
+  renderApp();
+  chooseLanguage('English');
+  openDrawer();
+  press('Add location');
+  type('Location name', 'Shop');
+  press('Add');
+  press('Edit Shop');
+  type('Location name', 'Office');
+  press('Save');
+  expect(title()).toBe('Office');
+  press('Edit Office');
+  press('Delete');
+  expect(screen.getByRole('dialog', { name: 'Delete “Office”?' })).toBeTruthy();
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+  expect(title()).toBe('My home');
 });
 
 const many = (count: number) =>

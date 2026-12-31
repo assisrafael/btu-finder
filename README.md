@@ -19,7 +19,7 @@ typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, 
 no reliable figure.
 
 The main screen shows one location (a home or other property) at a time: its name, which opens the
-list of locations, the gear for Settings, the number of rooms, the total capacity to buy, the total
+list of locations, a pencil that edits the location, the gear for Settings, the number of rooms, the total capacity to buy, the total
 monthly use and cost, inverter and conventional apart, and the location's rooms. "New room" creates a
 room in that location. Tapping a room opens its result (or its questions, while answers are missing
 or refused). "Edit" opens the questions again, to change the name and the answers; they are kept when
@@ -33,7 +33,8 @@ as PDF with the browser, or to send as text where the device can share.
 
 The list of locations shows each one with its number of rooms and total capacity, and has "Add
 location", which asks for a name and switches to the new one. The app reopens on the last location
-used. Each location's "⋯" menu renames it and deletes it. Deleting asks first, removes the location
+used. The pencil opens the location on screen, to change its name, which is kept when "Save" is
+tapped, or to delete it. Deleting asks first, removes the location
 and its rooms, and cannot be undone. There is always at least one location, so the last one cannot be
 deleted: the first is called "My home" until renamed. With more than five locations the list has a
 search field, which matches names ignoring capitals and accents. "Share

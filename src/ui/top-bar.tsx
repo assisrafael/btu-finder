@@ -1,4 +1,5 @@
 import type { ComponentChildren, Ref } from 'preact';
+import { Icon } from './icon.tsx';
 
 type Props = {
   title: string;
@@ -9,6 +10,10 @@ type Props = {
   backLabel: string;
   /** Absent on the top-level screens, which have no arrow. */
   onBack?: (() => void) | undefined;
+  /** Read for the pencil. */
+  editLabel?: string | undefined;
+  /** Absent on the screens that have no pencil. */
+  onEdit?: (() => void) | undefined;
   /** Read for the gear. */
   settingsLabel: string;
   /** Absent on the screens that have no gear. */
@@ -45,6 +50,16 @@ export function TopBar({ title, backLabel, onBack, settingsLabel, onSettings, ..
           title
         )}
       </h1>
+      {props.onEdit && (
+        <button
+          type="button"
+          class="icon-button edit-title"
+          aria-label={props.editLabel}
+          onClick={props.onEdit}
+        >
+          <Icon name="edit" />
+        </button>
+      )}
       {onSettings && (
         <button
           type="button"
