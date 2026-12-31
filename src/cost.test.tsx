@@ -4,12 +4,16 @@ import { App } from './app.tsx';
 import { PRICE_KEY } from './cost.tsx';
 import { LanguageProvider } from './i18n.tsx';
 
-const renderApp = () =>
-  render(
+// The app opens on the saved rooms: go on to the questions.
+const renderApp = () => {
+  const view = render(
     <LanguageProvider>
       <App />
     </LanguageProvider>,
   );
+  fireEvent.click(screen.getByRole('button', { name: /^(Novo ambiente|New room)$/ }));
+  return view;
+};
 const type = (label: string | RegExp, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const value = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label).value;

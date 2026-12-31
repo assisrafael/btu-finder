@@ -3,12 +3,16 @@ import { expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { LANGUAGE_KEY, LanguageProvider } from './i18n.tsx';
 
-const renderApp = () =>
-  render(
+// The app opens on the saved rooms: go on to the questions.
+const renderApp = () => {
+  const view = render(
     <LanguageProvider>
       <App />
     </LanguageProvider>,
   );
+  fireEvent.click(screen.getByRole('button', { name: /^(Novo ambiente|New room)$/ }));
+  return view;
+};
 
 test('shows the app name and what it does', () => {
   renderApp();
@@ -68,9 +72,9 @@ test('going back, by either button, keeps what was typed', () => {
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Sim' }).checked).toBe(true);
 
   press('Calcular');
-  // What the browser does on its own back button.
+  // What the browser does on its own back button: restore the entry of the questions.
   act(() => {
-    history.replaceState(null, '');
+    history.replaceState({ view: 'form' }, '');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   expect(value('Área do ambiente (m²)')).toBe('16,9');

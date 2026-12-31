@@ -9,7 +9,11 @@ windows, walls, roof, floor, use and climate (the detailed level), and the resul
 factor adds. The result also compares the estimated monthly electricity use and cost of an inverter
 and a conventional unit; the electricity price typed there is kept on the device. It also suggests a
 typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, or says that there is
-no reliable figure. Saving rooms is not built yet.
+no reliable figure.
+
+A room can be saved under a name from its result. The first screen lists the saved rooms, which can be
+opened, renamed and deleted; changes to an opened room are saved as they are made. Rooms are kept on
+the device only (`localStorage`, format in `src/rooms.storage.ts`).
 
 Everything runs in the browser: there is no server, account or analytics.
 

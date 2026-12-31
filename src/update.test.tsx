@@ -57,12 +57,16 @@ function bringToFront(visibility: DocumentVisibilityState = 'visible') {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-const renderApp = () =>
-  render(
+// The app opens on the saved rooms: go on to the questions.
+const renderApp = () => {
+  const view = render(
     <LanguageProvider>
       <App />
     </LanguageProvider>,
   );
+  fireEvent.click(screen.getByRole('button', { name: /^(Novo ambiente|New room)$/ }));
+  return view;
+};
 
 const notice = () => screen.queryByText('Há uma nova versão do app.');
 
