@@ -1,0 +1,265 @@
+/* "Breeze": light and friendly, phone first. The theme follows the device. */
+
+/* Nunito, SIL Open Font License: public/fonts/OFL.txt. */
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/nunito-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/nunito-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/nunito-latin-800-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+
+  --page: #eef8fd;
+  --surface: #ffffff;
+  --soft: #d9eff9;
+  --hero-end: #bfe4f5;
+  --text: #12344a;
+  --secondary: #44677d;
+  --primary: #0a6c9e;
+  --on-primary: #ffffff;
+  --control-border: #698fa5;
+  --card-border: #d3e8f3;
+  --error: #a8261b;
+
+  --radius-card: 24px;
+  --radius-input: 16px;
+  --radius-pill: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b1d28;
+    --surface: #132c3a;
+    --soft: #1a3a4b;
+    --hero-end: #14475f;
+    --text: #e8f5fb;
+    --secondary: #a6c8da;
+    --primary: #6cc7ee;
+    --on-primary: #062433;
+    --control-border: #5f8ba3;
+    --card-border: #21465a;
+    --error: #ffb4a9;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font:
+    400 1rem/1.5 'Nunito',
+    system-ui,
+    sans-serif;
+  overflow-wrap: break-word;
+}
+
+input,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* One centred column, so wide screens stay readable. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 32rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.kicker {
+  margin: 0 0 0.25rem;
+  color: var(--secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+}
+
+.card-surface {
+  background: var(--surface);
+}
+
+.card-soft {
+  background: var(--soft);
+}
+
+.card-hero {
+  background: linear-gradient(160deg, var(--soft), var(--hero-end));
+  text-align: center;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.field label,
+.segmented legend {
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 1rem;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-input);
+}
+
+.field input[aria-invalid='true'] {
+  border: 2px solid var(--error);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.segmented {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+}
+
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.segment {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+}
+
+/* The radio covers its pill, invisible, so a tap anywhere selects it. */
+.segment input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segment span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0.25rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
+.segment input:checked + span {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.segment input:focus-visible + span {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.status {
+  margin: 0;
+  color: var(--secondary);
+  text-align: center;
+}
+
+.button {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 1.5rem;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button-secondary {
+  background: transparent;
+  color: var(--primary);
+}
+
+/* Forced colours drop backgrounds: keep the selected pill recognisable. */
+@media (forced-colors: active) {
+  .segment input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+}
