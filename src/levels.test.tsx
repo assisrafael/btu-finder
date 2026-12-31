@@ -62,7 +62,7 @@ function openJob(...list: [name: string, room: Room][]) {
     </LanguageProvider>,
   );
   press(/^(Obras|Jobs)$/);
-  press(/^(Abrir|Open) Casa$/);
+  press('Casa');
 }
 
 /** As on a device where the language was chosen before. The rooms were typed in Portuguese. */
@@ -177,7 +177,7 @@ test.each(languages)('shows a job mixing all three levels in $language', (expect
   openJob(['A', quick], ['B', detailed], ['C', full]);
 
   const [first, second, third] = expected.levels;
-  expect(texts('.job-room .room-details')).toEqual([
+  expect(texts('.room-card .room-details')).toEqual([
     `16${expected.language === 'English' ? '.' : ','}9 m² · ${first}`,
     `16${expected.language === 'English' ? '.' : ','}9 m² · ${second}`,
     `20 m² · ${third}`,
@@ -200,7 +200,7 @@ test.each(languages)('shows a job mixing all three levels in $language', (expect
 test.each(languages)('reports a full-load room on its own in $language', (expected) => {
   chosen(expected.language);
   openJob(['C', full]);
-  press(/^(Abrir|Open) C$/);
+  press('C');
   press(/^(Ver o tamanho|See the size)$/);
   press(expected.open);
 

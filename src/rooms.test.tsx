@@ -173,6 +173,7 @@ test('puts a room into one of the jobs and takes it out', () => {
   saveQ1();
   backToList();
   press('Obras');
+  press('Nova obra');
   type('Nome da obra', 'Casa');
   press('Criar obra');
   press('Voltar');

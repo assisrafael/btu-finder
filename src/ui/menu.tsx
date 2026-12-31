@@ -1,5 +1,5 @@
 import type { ComponentChildren, Ref } from 'preact';
-import { useId, useLayoutEffect, useRef } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 type ButtonProps = {
   /** Read for the three dots. */
@@ -24,6 +24,20 @@ export function MenuButton({ label, onClick, buttonRef }: ButtonProps) {
       </svg>
     </button>
   );
+}
+
+/** Whether a menu is shown, and the button that opens it, which takes the focus back on closing. */
+export function useMenu() {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(open);
+
+  useLayoutEffect(() => {
+    if (wasOpen.current && !open) button.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+
+  return { open, button, show: () => setOpen(true), close: () => setOpen(false) };
 }
 
 type Props = {

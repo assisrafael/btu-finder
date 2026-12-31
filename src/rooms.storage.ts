@@ -219,15 +219,46 @@ export function renameJob(id: string, name: string): boolean {
   });
 }
 
-/** Deletes the job and keeps its rooms, which then belong to none. */
-export function removeJob(id: string): boolean {
-  return writeJobs((jobs, data) => ({
-    ...data,
-    jobs: jobs.filter((entry) => !(isData(entry) && entry.id === id)),
-    rooms: data.rooms.map((entry) => {
+/** A deleted job as it was stored, where, and the rooms that were in it. */
+export interface RemovedJob extends RemovedRoom {
+  roomIds: unknown[];
+}
+
+/**
+ * Deletes the job and keeps its rooms, which then belong to none. `removed` is absent when there was
+ * no such job left to delete.
+ */
+export function removeJob(id: string): { ok: boolean; removed?: RemovedJob } {
+  let removed: RemovedJob | undefined;
+  const ok = writeJobs((jobs, data) => {
+    const index = jobs.findIndex((entry) => isData(entry) && entry.id === id);
+    if (index < 0) return data;
+    const roomIds: unknown[] = [];
+    const rooms = data.rooms.map((entry) => {
       if (!isData(entry) || entry.jobId !== id) return entry;
+      roomIds.push(entry.id);
       const { jobId: _, ...room } = entry;
       return room;
-    }),
-  }));
+    });
+    removed = { id, entry: jobs[index], index, roomIds };
+    return { ...data, jobs: jobs.toSpliced(index, 1), rooms };
+  });
+  return ok && removed ? { ok, removed } : { ok };
+}
+
+/** Puts a deleted job back in its place, and in it those of its rooms that are still in none. */
+export function restoreJob({ id, entry, index, roomIds }: RemovedJob): boolean {
+  return writeJobs((jobs, data) =>
+    jobs.some((other) => isData(other) && other.id === id)
+      ? data
+      : {
+          ...data,
+          jobs: jobs.toSpliced(index, 0, entry),
+          rooms: data.rooms.map((room) =>
+            isData(room) && room.jobId === undefined && roomIds.includes(room.id)
+              ? { ...room, jobId: id }
+              : room,
+          ),
+        },
+  );
 }

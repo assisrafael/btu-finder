@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber, parseNumber } from './numbers.ts';
 import { roomResult } from './room.ts';
@@ -7,7 +8,7 @@ import type { SavedJob, SavedRoom } from './rooms.storage.ts';
 import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
-import { Menu, MenuButton } from './ui/menu.tsx';
+import { Menu, MenuButton, useMenu } from './ui/menu.tsx';
 import { focusTitle } from './ui/top-bar.tsx';
 
 type ListProps = {
@@ -50,19 +51,10 @@ export function RoomList({ rooms, unreadable, focus, ...actions }: ListProps) {
 
 type ItemProps = Omit<ListProps, 'rooms' | 'unreadable' | 'focus'> & { saved: SavedRoom };
 
-/** A room as a card that opens it, with a menu of what else can be done with it. */
-function RoomItem({ saved, onOpen, ...actions }: ItemProps) {
+/** A room in the list of all rooms. */
+function RoomItem({ saved, ...actions }: ItemProps) {
   const { language } = useLanguage();
   const text = useMessages(roomsMessages);
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(open);
-
-  // The menu is gone: back to the button that opened it.
-  useLayoutEffect(() => {
-    if (wasOpen.current && !open) button.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
 
   const result = roomResult(saved.room, saved.language);
   const area = parseNumber(saved.room.area, saved.language);
@@ -76,6 +68,21 @@ function RoomItem({ saved, onOpen, ...actions }: ItemProps) {
     capacity,
   ].filter(Boolean);
 
+  return <RoomCard saved={saved} details={details.join(' · ')} {...actions} />;
+}
+
+type CardProps = ItemProps & {
+  /** The line under the name. */
+  details: string;
+  /** Shown between the name and the menu button. */
+  children?: ComponentChildren;
+};
+
+/** A room as a card that opens it, with a menu of what else can be done with it. */
+export function RoomCard({ saved, details, children, onOpen, ...actions }: CardProps) {
+  const text = useMessages(roomsMessages);
+  const menu = useMenu();
+
   return (
     <>
       <section class="card card-surface room-card">
@@ -84,21 +91,22 @@ function RoomItem({ saved, onOpen, ...actions }: ItemProps) {
             <button
               type="button"
               class="room-open"
-              data-room={saved.id}
+              data-card={saved.id}
               onClick={() => onOpen(saved)}
             >
               {saved.name}
             </button>
           </h3>
-          <p class="room-details">{details.join(' · ')}</p>
+          <p class="room-details">{details}</p>
         </div>
+        {children}
         <MenuButton
-          buttonRef={button}
+          buttonRef={menu.button}
           label={`${text.options}: ${saved.name}`}
-          onClick={() => setOpen(true)}
+          onClick={menu.show}
         />
       </section>
-      {open && <RoomMenu saved={saved} {...actions} onClose={() => setOpen(false)} />}
+      {menu.open && <RoomMenu saved={saved} {...actions} onClose={menu.close} />}
     </>
   );
 }

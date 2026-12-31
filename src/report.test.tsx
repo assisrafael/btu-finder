@@ -104,7 +104,8 @@ test('offers printing alone where the device cannot share', () => {
 });
 
 function saveInJob(name: string) {
-  press('Novo ambiente nesta obra');
+  press('Adicionar ambiente');
+  press('Novo ambiente');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
   press('Ver o tamanho');
@@ -123,6 +124,7 @@ test('reports a job: date, the totals of the screen and each room, in both langu
     </LanguageProvider>,
   );
   press('Obras');
+  press('Nova obra');
   type('Nome da obra', 'Casa');
   press('Criar obra');
   expect(screen.queryByRole('button', { name: 'Compartilhar ou imprimir' })).toBeNull();
@@ -157,7 +159,7 @@ test('reports a job: date, the totals of the screen and each room, in both langu
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
-  press('Open Casa');
+  press('Casa');
   press('Share or print');
   expect(report()).toContain('Job report');
   expect(value('Total capacity to buy')).toBe('36,000 BTU/h');
@@ -190,7 +192,7 @@ test('marks a room with incomplete answers, giving it no figures', () => {
     </LanguageProvider>,
   );
   press('Obras');
-  press('Abrir Loja');
+  press('Loja');
   press('Compartilhar ou imprimir');
 
   const room = document.querySelector('.report-room')!;

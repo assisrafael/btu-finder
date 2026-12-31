@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { jobsMessages } from './jobs.messages.ts';
-import { JobList, JobScreen } from './jobs.tsx';
+import { AddRoom, JobList, JobOptions, JobScreen, NewJob } from './jobs.tsx';
 import { JobReport, Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
@@ -15,9 +15,12 @@ import {
   removeJob,
   removeRoom,
   renameJob,
+  restoreJob,
   restoreRoom,
   updateRoom,
+  type RemovedJob,
   type RemovedRoom,
+  type SavedJob,
   type SavedRoom,
 } from './rooms.storage.ts';
 import { RoomList, SaveRoom } from './rooms.tsx';
@@ -53,7 +56,7 @@ export function App() {
   const [failed, setFailed] = useState(false);
   // Offered until the next change to what is saved, on whatever screen.
   const [undo, setUndo] = useState<UndoOffer>();
-  // The room just brought back, which takes the focus.
+  // The room or job just brought back, which takes the focus.
   const [restored, setRestored] = useState<string>();
   // Names typed and not yet saved, kept while other screens are visited.
   const [roomDraft, setRoomDraft] = useState('');
@@ -89,8 +92,8 @@ export function App() {
 
   useLayoutEffect(() => {
     if (restored === undefined) return;
-    const card = [...document.querySelectorAll<HTMLElement>('[data-room]')].find(
-      (element) => element.dataset.room === restored,
+    const card = [...document.querySelectorAll<HTMLElement>('[data-card]')].find(
+      (element) => element.dataset.card === restored,
     );
     if (card) card.focus();
     else focusTitle();
@@ -170,11 +173,24 @@ export function App() {
     show({ view: 'job', jobId: id });
   }
 
-  function deleteJob(id: string) {
-    const ok = removeJob(id);
+  function deleteJob({ id, name }: SavedJob) {
+    const { ok, removed } = removeJob(id);
     kept(ok);
-    if (ok) goBack({ view: 'jobs' });
+    if (removed) {
+      setUndo({ message: `${jobsText.removed}: ${name}`, onUndo: () => bringBack(removed) });
+    }
+    if (ok && view === 'job') goBack({ view: 'jobs' });
   }
+
+  function bringBack(removed: RemovedJob) {
+    const ok = restoreJob(removed);
+    kept(ok);
+    if (ok) setRestored(removed.id);
+  }
+
+  const renameAJob = (id: string, newName: string) => kept(renameJob(id, newName));
+  const renameARoom = (id: string, newName: string) => kept(updateRoom(id, { name: newName }));
+  const moveRoom = (id: string, to: string | undefined) => kept(updateRoom(id, { jobId: to }));
 
   function submit() {
     setAsked(true);
@@ -259,6 +275,9 @@ export function App() {
         onBack={previous && (() => goBack(previous))}
         settingsLabel={text.settings}
         onSettings={tab && (() => show({ view: 'settings', from: tab }))}
+        action={
+          screen === 'job' && <JobOptions job={job!} onRename={renameAJob} onRemove={deleteJob} />
+        }
       />
       <UpdateNotice />
       {screen === 'list' ? (
@@ -268,8 +287,8 @@ export function App() {
           unreadable={stored.unreadable}
           focus={left}
           onOpen={open}
-          onRename={(id, newName) => kept(updateRoom(id, { name: newName }))}
-          onMove={(id, jobId) => kept(updateRoom(id, { jobId }))}
+          onRename={renameARoom}
+          onMove={moveRoom}
           onRemove={remove}
         />
       ) : screen === 'jobs' ? (
@@ -277,9 +296,8 @@ export function App() {
           jobs={stored.jobs}
           rooms={stored.rooms}
           unreadable={stored.jobsUnreadable}
-          draft={jobDraft}
-          onDraft={setJobDraft}
-          onCreate={createJob}
+          onRename={renameAJob}
+          onRemove={deleteJob}
           onOpen={(id) => show({ view: 'job', jobId: id })}
         />
       ) : screen === 'settings' ? (
@@ -290,12 +308,10 @@ export function App() {
           job={job}
           jobs={stored.jobs}
           rooms={stored.rooms}
-          onNewRoom={() => enter(NEW_ROOM)}
           onOpenRoom={open}
-          onAdd={(id) => kept(updateRoom(id, { jobId: job.id }))}
-          onTakeOut={(id) => kept(updateRoom(id, { jobId: undefined }))}
-          onRename={(newName) => kept(renameJob(job.id, newName))}
-          onRemove={() => deleteJob(job.id)}
+          onRenameRoom={renameARoom}
+          onMoveRoom={moveRoom}
+          onRemoveRoom={remove}
           onReport={() => show({ view: 'jobReport', jobId: job.id })}
         />
       ) : screen === 'jobReport' && job ? (
@@ -331,7 +347,7 @@ export function App() {
           />
         </>
       )}
-      {(tab || screen === 'form' || failed || undo) && (
+      {(tab || screen === 'job' || screen === 'form' || failed || undo) && (
         <div class="bottom-bar">
           {failed && (
             <p class="notice save-failed" role="alert">
@@ -342,6 +358,18 @@ export function App() {
           {screen === 'form' && <SeeSize />}
           {screen === 'list' && (
             <Button onClick={() => enter(NEW_ROOM)}>{roomsText.newRoom}</Button>
+          )}
+          {screen === 'jobs' && (
+            <NewJob draft={jobDraft} onDraft={setJobDraft} onCreate={createJob} />
+          )}
+          {screen === 'job' && job && (
+            <AddRoom
+              key={job.id}
+              jobs={stored.jobs}
+              rooms={stored.rooms}
+              onNewRoom={() => enter(NEW_ROOM)}
+              onAdd={(id) => moveRoom(id, job.id)}
+            />
           )}
           {tab && (
             <Tabs

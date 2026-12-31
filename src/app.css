@@ -155,7 +155,8 @@ html:has(.undo-offer) {
 }
 
 /* At the far end, whatever the length of the name. */
-.settings {
+.settings,
+.top-bar .menu-button {
   margin-left: auto;
   margin-right: -0.75rem;
 }
@@ -600,7 +601,8 @@ html:has(.undo-offer) {
   position: relative;
   flex-direction: row;
   align-items: center;
-  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.75rem 1.25rem;
 }
 
 .room-card-text {
@@ -709,18 +711,7 @@ html:has(.undo-offer) {
   font-weight: 600;
 }
 
-/* Name, area and level on the left; the capacity large on the right. */
-.job-room {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.job-room > div {
-  min-width: 0;
-}
-
+/* On a job, a room's capacity is large, between its name and its menu. */
 .job-room-size,
 .job-room-missing {
   margin: 0;
@@ -728,9 +719,14 @@ html:has(.undo-offer) {
   text-align: right;
 }
 
+.job-room-missing {
+  max-width: 7rem;
+}
+
+/* Smaller on a narrow phone, to leave room for the name. */
 .job-room-size strong {
   display: block;
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 7vw, 2rem);
   line-height: 1.1;
 }
 
