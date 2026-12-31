@@ -15,7 +15,7 @@ import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
 import { Icon } from './ui/icon.tsx';
-import { Menu, MenuButton, useMenu } from './ui/menu.tsx';
+import { Menu, useMenu } from './ui/menu.tsx';
 import { focusTitle } from './ui/top-bar.tsx';
 
 /** What a saved room adds to its location, worked from its answers each time: nothing is stored. */
@@ -106,8 +106,6 @@ type DrawerProps = {
   currentId: string;
   onSelect: (id: string) => void;
   onAdd: (name: string) => void;
-  onRename: (id: string, name: string) => void;
-  onDelete: (id: string) => void;
   onClose: () => void;
 };
 
@@ -117,72 +115,72 @@ const UNSEARCHED = 5;
 /** A text as searched for: without capitals or accents. */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-type LocationMenuProps = {
+const FORM_ID = 'location-form';
+
+/** The edit screen's main button, which stands outside its form to stay at the bottom. */
+export function SaveLocation() {
+  const { save } = useMessages(roomsMessages);
+  return (
+    <Button type="submit" form={FORM_ID} icon="save">
+      {save}
+    </Button>
+  );
+}
+
+type FormProps = {
+  /** The name as it is shown, whatever is typed. */
   location: NamedLocation;
+  name: string;
+  onName: (name: string) => void;
+  nameError: string | undefined;
   /** Unset for the last location, which stays. */
   deletable: boolean;
-  onRename: (id: string, name: string) => void;
-  onDelete: (id: string) => void;
-  onClose: () => void;
+  onSubmit: () => void;
+  onDelete: () => void;
 };
 
-/** What can be done with a location: a second sheet, over the list. */
-function LocationMenu({ location, deletable, onClose, ...actions }: LocationMenuProps) {
+/** Renames the location on screen, or deletes it. */
+export function LocationForm({ location, name, deletable, ...props }: FormProps) {
   const text = useMessages(locationsMessages);
   const roomsText = useMessages(roomsMessages);
-  const [step, setStep] = useState<'actions' | 'rename' | 'delete'>('actions');
-  const [name, setName] = useState(location.name);
-  const [missing, setMissing] = useState(false);
+  const confirmation = useMenu();
   const warningId = useId();
 
+  useLayoutEffect(focusTitle, []);
+
   return (
-    <Menu
-      title={step === 'delete' ? text.deleteTitle(location.name) : location.name}
-      closeLabel={step === 'delete' ? roomsText.cancel : roomsText.close}
-      onClose={onClose}
-      step={step}
-      focusClose={step === 'delete'}
-    >
-      {step === 'actions' && (
-        <>
-          <Button variant="secondary" icon="edit" onClick={() => setStep('rename')}>
-            {roomsText.rename}
-          </Button>
-          {deletable ? (
-            <Button variant="secondary" icon="remove" danger onClick={() => setStep('delete')}>
-              {roomsText.remove}
-            </Button>
-          ) : (
-            <p class="notice">{text.onlyLocation}</p>
-          )}
-        </>
-      )}
-      {step === 'rename' && (
-        <form
-          class="room-item"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (name.trim() === '') {
-              setMissing(true);
-              return;
-            }
-            // An unchanged name is not stored: the first location's still follows the language.
-            if (name.trim() !== location.name) actions.onRename(location.id, name.trim());
-            onClose();
-          }}
+    <>
+      <form
+        id={FORM_ID}
+        class="room-item"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          props.onSubmit();
+        }}
+      >
+        <Field label={text.name} value={name} onInput={props.onName} error={props.nameError} />
+      </form>
+      {deletable ? (
+        <Button
+          variant="secondary"
+          icon="remove"
+          danger
+          buttonRef={confirmation.button}
+          onClick={confirmation.show}
         >
-          <Field
-            label={text.name}
-            value={name}
-            onInput={setName}
-            error={missing && name.trim() === '' ? text.nameMissing : undefined}
-          />
-          <Button type="submit">{roomsText.saveName}</Button>
-        </form>
+          {roomsText.remove}
+        </Button>
+      ) : (
+        <p class="notice">{text.onlyLocation}</p>
       )}
-      {step === 'delete' && (
-        <>
+      {confirmation.open && (
+        <Menu
+          title={text.deleteTitle(location.name)}
+          closeLabel={roomsText.cancel}
+          onClose={confirmation.close}
+          focusClose
+        >
           <p id={warningId} class="notice">
             {text.deleteWarning}
           </p>
@@ -192,19 +190,19 @@ function LocationMenu({ location, deletable, onClose, ...actions }: LocationMenu
             danger
             describedBy={warningId}
             onClick={() => {
-              onClose();
-              actions.onDelete(location.id);
+              confirmation.close();
+              props.onDelete();
             }}
           >
             {roomsText.remove}
           </Button>
-        </>
+        </Menu>
       )}
-    </Menu>
+    </>
   );
 }
 
-/** Every location, to switch between them, rename or delete them, and the way to add one. */
+/** Every location, to switch between them, and the way to add one. */
 export function LocationDrawer({ locations, rooms, currentId, ...actions }: DrawerProps) {
   const { language } = useLanguage();
   const text = useMessages(locationsMessages);
@@ -213,26 +211,12 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
   const [name, setName] = useState('');
   const [missing, setMissing] = useState(false);
   const [query, setQuery] = useState('');
-  // The location whose menu was opened last.
-  const [managedId, setManagedId] = useState<string>();
-  const menu = useMenu();
-  const managed = locations.find((location) => location.id === managedId);
-  // Set on deleting a location: its menu button is gone, so the focus goes to the one on screen.
-  const deleted = useRef(false);
-  const list = useRef<HTMLUListElement>(null);
   const searchable = locations.length > UNSEARCHED;
   const wanted = searchable ? plain(query.trim()) : '';
   const found = locations.filter((location) => plain(location.name).includes(wanted));
   const price = loadPrice();
 
-  useLayoutEffect(() => {
-    if (!deleted.current) return;
-    deleted.current = false;
-    const current = list.current?.querySelector<HTMLElement>('[aria-current]');
-    (current ?? list.current?.querySelector('button'))?.focus();
-  });
-
-  const drawer = (
+  return (
     <Menu
       title={adding ? text.add : text.title}
       closeLabel={roomsText.close}
@@ -268,7 +252,7 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
               </div>
             </>
           )}
-          <ul ref={list} class="locations">
+          <ul class="locations">
             {found.map((location) => {
               const members = rooms
                 .filter((saved) => saved.jobId === location.id)
@@ -292,14 +276,6 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
                     </span>
                     {location.id === currentId && <Icon name="check" />}
                   </button>
-                  <MenuButton
-                    buttonRef={location.id === managedId ? menu.button : undefined}
-                    label={`${roomsText.options}: ${location.name}`}
-                    onClick={() => {
-                      setManagedId(location.id);
-                      menu.show();
-                    }}
-                  />
                 </li>
               );
             })}
@@ -310,24 +286,6 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
         </>
       )}
     </Menu>
-  );
-
-  return (
-    <>
-      {drawer}
-      {menu.open && managed && (
-        <LocationMenu
-          location={managed}
-          deletable={locations.length > 1}
-          onRename={actions.onRename}
-          onDelete={(id) => {
-            deleted.current = true;
-            actions.onDelete(id);
-          }}
-          onClose={menu.close}
-        />
-      )}
-    </>
   );
 }
 

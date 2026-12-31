@@ -201,6 +201,15 @@ html:has(.undo-offer) {
   margin-right: -0.75rem;
 }
 
+/* The pencil stands next to the gear, the two together at the far end. */
+.edit-title {
+  margin-left: auto;
+}
+
+.edit-title + .settings {
+  margin-left: -0.5rem;
+}
+
 .icon-button svg {
   fill: none;
   stroke: currentColor;
@@ -833,8 +842,6 @@ html:has(.undo-offer) {
 
 .locations li {
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
 }
 
 .location {

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { locationsMessages } from './locations.messages.ts';
-import { LocationDrawer, LocationScreen } from './locations.tsx';
+import { LocationDrawer, LocationForm, LocationScreen, SaveLocation } from './locations.tsx';
 import { LocationReport, Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
@@ -30,7 +30,7 @@ import { focusTitle, TopBar } from './ui/top-bar.tsx';
 import { UndoNotice, type UndoOffer } from './ui/undo-notice.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
-type View = 'main' | 'form' | 'result' | 'report' | 'locationReport' | 'settings';
+type View = 'main' | 'form' | 'result' | 'report' | 'location' | 'locationReport' | 'settings';
 /**
  * A saved room's result stands right on the main screen. `editing` marks questions opened from it,
  * which stand on it; other questions stand on the main screen, and saving puts the result there.
@@ -61,6 +61,8 @@ export function App() {
   // The location on screen, which new rooms are created in.
   const [locationId, setLocationId] = useState(stored.lastLocationId);
   const drawer = useMenu();
+  // What was typed on the location's edit screen, and for which location.
+  const [locationDraft, setLocationDraft] = useState<{ id: string; name: string }>();
   // The saved room being worked on.
   const [openId, setOpenId] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -90,9 +92,13 @@ export function App() {
   // What the questions show.
   const form = draft ?? { room, name: name ?? '' };
   const answers = roomResult(form.room, language);
+  // What the location's edit screen shows.
+  const locationName = locationDraft?.id === location.id ? locationDraft.name : location.name;
   const unsaved =
-    view === 'form' && draft !== undefined && snapshot(draft.room, draft.name) !== draft.start;
-  // The entry of questions with unsaved changes, read when the browser goes back from them.
+    view === 'form'
+      ? draft !== undefined && snapshot(draft.room, draft.name) !== draft.start
+      : view === 'location' && locationName.trim() !== location.name;
+  // The entry of a form with unsaved changes, read when the browser goes back from them.
   const guard = useRef<Entry | undefined>(undefined);
   guard.current = unsaved ? entry : undefined;
 
@@ -100,13 +106,14 @@ export function App() {
     // A reload empties the form, so an entry left from before no longer has its screen.
     history.replaceState(null, '');
     const follow = () => {
-      // The browser has already left: return to the questions, and ask.
+      // The browser has already left: return to the form, and ask.
       if (guard.current) {
         history.pushState(guard.current, '');
         setLeaving(true);
         return;
       }
       setDraft(undefined);
+      setLocationDraft(undefined);
       setLeaving(false);
       setScreen(currentEntry());
     };
@@ -169,6 +176,7 @@ export function App() {
     const from = currentEntry().view;
     guard.current = undefined;
     setDraft(undefined);
+    setLocationDraft(undefined);
     setScreen(entry);
     if (from === view) history.back();
   }
@@ -245,23 +253,37 @@ export function App() {
     if (id !== undefined) switchTo(id);
   }
 
-  // A failure closes the list, to show the notice behind it.
-  function renameALocation(id: string, newName: string) {
-    const ok = renameLocation(id, newName);
-    kept(ok);
-    if (!ok) drawer.close();
+  function editLocation() {
+    setLocationDraft(undefined);
+    setAsked(false);
+    show({ view: 'location' });
+  }
+
+  function saveLocation() {
+    setAsked(true);
+    const newName = locationName.trim();
+    if (newName === '') {
+      setRefusals(refusals + 1);
+      return;
+    }
+    // An unchanged name is not stored: the first location's still follows the language.
+    if (newName !== location.name) {
+      const ok = renameLocation(location.id, newName);
+      kept(ok);
+      if (!ok) return;
+    }
+    goBack({ view: 'main' });
   }
 
   // Also ends a pending offer to undo, which could bring a room back into the deleted location.
-  function deleteLocation(id: string) {
+  function deleteLocation() {
+    const { id } = location;
     const { ok } = removeLocation(id);
     kept(ok);
-    if (!ok) {
-      drawer.close();
-      return;
-    }
+    if (!ok) return;
     if (stored.rooms.some((saved) => saved.id === openId && saved.jobId === id)) clear();
-    if (id === location.id) switchTo(locations.find((other) => other.id !== id)!.id);
+    switchTo(locations.find((other) => other.id !== id)!.id);
+    goBack({ view: 'main' });
   }
 
   function remove({ id, name, jobId }: SavedRoom) {
@@ -305,7 +327,7 @@ export function App() {
   // What is on screen, which is not `view` when its result is gone.
   const screen = (view === 'result' || view === 'report') && !result.ok ? 'form' : view;
   const title =
-    screen === 'main' || screen === 'locationReport'
+    screen === 'main' || screen === 'location' || screen === 'locationReport'
       ? location.name
       : screen === 'settings'
         ? text.settings
@@ -328,6 +350,8 @@ export function App() {
         titleRef={drawer.button}
         backLabel={text.back}
         onBack={previous && (() => (unsaved ? setLeaving(true) : goBack(previous)))}
+        editLabel={locationsText.edit(location.name)}
+        onEdit={screen === 'main' ? editLocation : undefined}
         settingsLabel={text.settings}
         onSettings={screen === 'main' ? () => show({ view: 'settings' }) : undefined}
         action={
@@ -356,6 +380,16 @@ export function App() {
         />
       ) : screen === 'settings' ? (
         <Settings onLanguage={changeLanguage} />
+      ) : screen === 'location' ? (
+        <LocationForm
+          location={location}
+          name={locationName}
+          onName={(name) => setLocationDraft({ id: location.id, name })}
+          nameError={asked && locationName.trim() === '' ? locationsText.nameMissing : undefined}
+          deletable={locations.length > 1}
+          onSubmit={saveLocation}
+          onDelete={deleteLocation}
+        />
       ) : screen === 'locationReport' ? (
         <LocationReport name={location.name} rooms={locationRooms} />
       ) : screen === 'result' && result.ok ? (
@@ -387,7 +421,7 @@ export function App() {
           onSubmit={save}
         />
       )}
-      {(screen === 'main' || screen === 'form' || failed || undo) && (
+      {(screen === 'main' || screen === 'form' || screen === 'location' || failed || undo) && (
         <div class="bottom-bar">
           {failed && (
             <p class="notice save-failed" role="alert">
@@ -401,6 +435,7 @@ export function App() {
               <SaveRoom />
             </>
           )}
+          {screen === 'location' && <SaveLocation />}
           {screen === 'main' && (
             <Button icon="add" onClick={() => enter(NEW_ROOM)}>
               {roomsText.newRoom}
@@ -418,8 +453,6 @@ export function App() {
             drawer.close();
           }}
           onAdd={createLocation}
-          onRename={renameALocation}
-          onDelete={deleteLocation}
           onClose={drawer.close}
         />
       )}
