@@ -4,6 +4,7 @@ import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { jobsMessages } from './jobs.messages.ts';
 import { JobList, JobScreen } from './jobs.tsx';
 import { LanguageSwitch } from './language-switch.tsx';
+import { Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
 import { RoomForm } from './room.tsx';
@@ -22,7 +23,7 @@ import { RoomList, SaveRoom } from './rooms.tsx';
 import { Header } from './ui/header.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
-type View = 'list' | 'jobs' | 'job' | 'form' | 'result';
+type View = 'list' | 'jobs' | 'job' | 'form' | 'result' | 'report';
 /** `jobId` is the job being looked at, or the one the questions were reached from. */
 type Entry = { view: View; jobId?: string | undefined };
 
@@ -210,10 +211,20 @@ export function App() {
           room={room}
           onRoomChange={changeRoom}
           onBack={back}
+          onReport={() => show({ view: 'report', jobId })}
           onRefine={room.level === 'quick' ? refine : undefined}
         >
           <SaveRoom name={name} onSave={save} />
         </Result>
+      ) : view === 'report' && result.ok ? (
+        <Report
+          name={name}
+          total={result.total}
+          size={result.size}
+          factors={result.factors}
+          room={room}
+          onBack={() => goBack({ view: 'result', jobId })}
+        />
       ) : (
         <>
           {name !== undefined && (

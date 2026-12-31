@@ -547,6 +547,95 @@ button {
   text-align: center;
 }
 
+/* The room report: a list of labels and values under each heading. */
+.report h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.report p {
+  margin: 0.5rem 0 0;
+}
+
+.report .kicker,
+.report .list-title {
+  margin: 0;
+}
+
+.report-rows {
+  margin: 0;
+}
+
+.report-rows div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.report-rows dd {
+  margin: 0 0 0 auto;
+  font-weight: 600;
+  text-align: right;
+}
+
+.report-estimate {
+  font-weight: 600;
+}
+
+/* On paper only the report, dark on white whatever the device's theme. */
+@media print {
+  @page {
+    margin: 15mm;
+  }
+
+  :root {
+    color-scheme: light;
+
+    --page: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --secondary: #333333;
+    --card-border: #cccccc;
+  }
+
+  .screen:has(.report) {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .screen:has(.report) > :not(.report) {
+    display: none;
+  }
+
+  /* A block, not a flex column, so that it breaks across pages in every browser. */
+  .report {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A section stays on one page, so that a warning is not parted from its figures. */
+  .report section {
+    margin-top: 1rem;
+    break-inside: avoid;
+  }
+
+  .report h3 {
+    break-after: avoid;
+  }
+
+  .report-rows div,
+  .report p {
+    break-inside: avoid;
+  }
+}
+
 /* Forced colours drop backgrounds: keep the selected pill recognisable. */
 @media (forced-colors: active) {
   .bar {
