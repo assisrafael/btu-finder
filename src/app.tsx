@@ -83,6 +83,8 @@ export function App() {
           total={result.total}
           size={result.size}
           factors={result.factors}
+          room={room}
+          onRoomChange={setRoom}
           onBack={back}
           onRefine={room.level === 'quick' ? refine : undefined}
         />
