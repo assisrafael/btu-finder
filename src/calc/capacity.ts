@@ -119,6 +119,24 @@ const round = (value: number) => Math.floor(value + 0.5 + 1e-7);
 const fromKcal = (kcal: number) => kcal * 3.9683;
 const fromWatts = (watts: number) => fromKcal(watts / 1.163);
 
+/** The defaults that follow from other answers (4.1 and 4.2), for the form to show. */
+export function detailedDefaults(
+  area: number,
+  devices: number,
+  strongSun: boolean,
+  roomUse: RoomUse,
+) {
+  const rootArea = Math.round(Math.sqrt(area) * 10) / 10;
+  const orientation: Orientation = strongSun ? 'W' : 'SE';
+  return {
+    orientation,
+    otherWall: rootArea,
+    innerWall: 2 * rootArea,
+    lampPower: area * ROOM_USE[roomUse],
+    equipmentPower: devices * DEVICE_WATTS,
+  };
+}
+
 /** Collects the refused answers while reading them. A refused answer reads as a placeholder. */
 function reader() {
   const invalid: string[] = [];
@@ -189,12 +207,12 @@ export function quickCapacity(input: QuickInput): CapacityResult<QuickFactorId> 
 export function detailedCapacity(input: DetailedInput): CapacityResult<DetailedFactorId> {
   const read = reader();
   const { area, people, devices, strongSun } = readQuick(input, read);
-  const rootArea = Math.round(Math.sqrt(area) * 10) / 10;
-
   const ceilingHeight = read.number('ceilingHeight', input.ceilingHeight, 2, 6, 2.7);
 
   let list: readonly unknown[] = input.windows === undefined ? [{}] : input.windows;
   if (!Array.isArray(list) || list.length > 4) list = read.refuse('windows', []);
+  const roomUse = read.choice('roomUse', input.roomUse, ROOM_USE, 'bedroomOrLiving');
+  const defaults = detailedDefaults(area, devices, strongSun, roomUse);
   const windows = Array.from(list, (entry, index) => {
     const field = `windows.${index}`;
     const window: WindowInput =
@@ -205,7 +223,7 @@ export function detailedCapacity(input: DetailedInput): CapacityResult<DetailedF
         `${field}.orientation`,
         window.orientation,
         WINDOW_SUN,
-        strongSun ? 'W' : 'SE',
+        defaults.orientation,
       ),
       protection: read.choice(`${field}.protection`, window.protection, WINDOW_SUN.N, 'none'),
     };
@@ -213,20 +231,19 @@ export function detailedCapacity(input: DetailedInput): CapacityResult<DetailedF
 
   const glass = read.choice('glass', input.glass, GLASS, 'common');
   const southWall = read.number('southWall', input.southWall, 0, 100, 0);
-  const otherWall = read.number('otherWall', input.otherWall, 0, 100, rootArea);
-  const innerWall = read.number('innerWall', input.innerWall, 0, 100, 2 * rootArea);
+  const otherWall = read.number('otherWall', input.otherWall, 0, 100, defaults.otherWall);
+  const innerWall = read.number('innerWall', input.innerWall, 0, 100, defaults.innerWall);
   const wallType = read.choice('wallType', input.wallType, WALL, 'light');
   const roof = read.choice('roof', input.roof, ROOF, 'uninsulatedRoof');
   const floorType = read.choice('floorType', input.floorType, FLOOR, 'anotherFloor');
   const activity = read.choice('activity', input.activity, ACTIVITY, 'seated');
-  const roomUse = read.choice('roomUse', input.roomUse, ROOM_USE, 'bedroomOrLiving');
-  const lampPower = read.number('lampPower', input.lampPower, 0, 5000, area * ROOM_USE[roomUse]);
+  const lampPower = read.number('lampPower', input.lampPower, 0, 5000, defaults.lampPower);
   const equipmentPower = read.number(
     'equipmentPower',
     input.equipmentPower,
     0,
     20000,
-    devices * DEVICE_WATTS,
+    defaults.equipmentPower,
   );
   const climate = read.choice('climate', input.climate, CLIMATE, 'hot');
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/preact';
+import { act, fireEvent, render, screen, within } from '@testing-library/preact';
 import { expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { LANGUAGE_KEY, LanguageProvider } from './i18n.tsx';
@@ -20,7 +20,9 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const value = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label).value;
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const card = () => screen.getByRole('heading', { level: 2 }).parentElement!.textContent;
+// The result's first heading is the answer; the "why" card follows it.
+const answer = () => screen.getAllByRole('heading', { level: 2 })[0]!;
+const card = () => answer().parentElement!.textContent;
 
 // Example Q1 of docs/CALCULATIONS.md: 11,940 BTU/h, so 12,000.
 function describeQ1() {
@@ -33,8 +35,8 @@ test('answers a worked example with the size to buy and the need', () => {
   describeQ1();
   press('Calcular');
 
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Compre este tamanho');
-  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
+  expect(answer().textContent).toBe('Compre este tamanho');
+  expect(document.activeElement).toBe(answer());
   expect(card()).toContain('12.000 BTU/h');
   expect(card()).toContain('Necessidade calculada: 11.940 BTU/h');
   expect(card()).toContain('é uma estimativa');
@@ -105,7 +107,7 @@ test('explains a need above the largest size instead of recommending one', () =>
   fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
   press('Calcular');
 
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Acima do maior tamanho');
+  expect(answer().textContent).toBe('Acima do maior tamanho');
   expect(card()).toContain('72.400 BTU/h');
   expect(card()).toContain('profissional qualificado');
   expect(card()).not.toContain('Compre');
@@ -156,4 +158,117 @@ test('works, without remembering, when the device refuses storage', () => {
   expect(screen.getByLabelText('Room area (m²)')).toBeTruthy();
   expect(localStorage.getItem).toHaveBeenCalledWith(LANGUAGE_KEY);
   vi.restoreAllMocks();
+});
+
+// The "why" card's rows, as [label, BTU/h].
+const rows = () =>
+  [...document.querySelectorAll('.factor')].map((row) => [
+    row.firstElementChild!.textContent,
+    Number(row.lastElementChild!.textContent!.replace(/\D/g, '')),
+  ]);
+const sum = () => rows().reduce((total, row) => total + (row[1] as number), 0);
+const choose = (name: string | RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
+
+test('explains a quick result, one row per factor adding up to the need', () => {
+  renderApp();
+  describeQ1();
+  press('Calcular');
+
+  expect(screen.getByRole('heading', { name: 'Por que este número' })).toBeTruthy();
+  expect(rows()).toEqual([
+    ['Área do ambiente', 10140],
+    ['Sol forte', 0],
+    ['Pessoas', 600],
+    ['Aparelhos eletrônicos', 1200],
+  ]);
+  expect(sum()).toBe(11940);
+  const bars = document.querySelectorAll<HTMLElement>('.bar div');
+  expect(parseFloat(bars[0]!.style.width)).toBeCloseTo((10140 / 11940) * 100);
+  expect(bars[1]!.style.width).toBe('0%');
+});
+
+test('refines a quick result, keeping the answers and using the detailed defaults', () => {
+  renderApp();
+  // Example D1 of docs/CALCULATIONS.md: 8,610 BTU/h, so 9,000.
+  type('Área do ambiente (m²)', '12');
+  press('Calcular');
+  press('Refinar com mais detalhes');
+
+  expect(value('Área do ambiente (m²)')).toBe('12');
+  expect(value(/pessoas/)).toBe('2');
+  expect(value(/aparelhos/)).toBe('1');
+  expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Detalhado' }));
+  expect(value(/outras paredes/)).toBe('3,5');
+  expect(value(/sem ar-condicionado/)).toBe('7');
+  expect(value(/lâmpadas/)).toBe('142,8');
+  expect(value(/equipamentos/)).toBe('135');
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Sudeste' }).checked).toBe(true);
+
+  press('Calcular');
+  expect(card()).toContain('9.000 BTU/h');
+  expect(card()).toContain('8.610 BTU/h');
+  expect(rows().map((row) => row[1])).toEqual([1190, 298, 631, 975, 2381, 619, 785, 487, 461, 783]);
+  expect(sum()).toBe(8610);
+  expect(screen.queryByRole('button', { name: 'Refinar com mais detalhes' })).toBeNull();
+});
+
+test('matches a worked example with every detailed answer, and keeps it across levels', () => {
+  renderApp();
+  // Example D5 of docs/CALCULATIONS.md: 13,238 BTU/h, so 18,000.
+  choose('Detalhado');
+  type('Área do ambiente (m²)', '25');
+  type(/pessoas/, '4');
+  type(/aparelhos/, '3');
+  choose('Sim');
+  type(/Área da janela/, '3');
+  choose(/^Externa/);
+  press('Adicionar janela');
+  const second = () => within(screen.getByRole('group', { name: 'Janela 2' }));
+  fireEvent.input(second().getByLabelText(/Área da janela/), { target: { value: '2' } });
+  fireEvent.click(second().getByRole('radio', { name: 'Norte' }));
+  type(/voltadas para o sul/, '5');
+  type(/outras paredes/, '5');
+  type(/sem ar-condicionado/, '5');
+  fireEvent.click(screen.getAllByRole('radio', { name: 'Outro andar' })[0]!);
+  choose('Muito quente');
+  press('Calcular');
+
+  const expected = () => {
+    expect(card()).toContain('18.000 BTU/h');
+    expect(card()).toContain('13.238 BTU/h');
+    expect(sum()).toBe(13238);
+  };
+  expected();
+
+  press('Voltar');
+  choose('Rápido');
+  expect(screen.queryByLabelText(/Área da janela/)).toBeNull();
+  press('Calcular');
+  expect(rows()).toHaveLength(4);
+  press('Voltar');
+  choose('Detalhado');
+  press('Calcular');
+  expected();
+
+  // Another language reads the same numbers.
+  choose('English');
+  expect(sum()).toBe(13238);
+});
+
+test('explains refused detailed answers, which the quick level does not ask', () => {
+  renderApp();
+  describeQ1();
+  choose('Detalhado');
+  type(/Área da janela/, '0');
+  type(/Altura do teto/, '');
+  press('Calcular');
+  expect(screen.getByText('Use um número de 0,1 a 50.')).toBeTruthy();
+  expect(screen.getByText('Informe um número.')).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByLabelText(/Área da janela/));
+
+  press('Remover janela 1');
+  expect(screen.queryByLabelText(/Área da janela/)).toBeNull();
+  choose('Rápido');
+  press('Calcular');
+  expect(card()).toContain('12.000 BTU/h');
 });

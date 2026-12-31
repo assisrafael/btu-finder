@@ -221,6 +221,74 @@ button {
   outline-offset: 2px;
 }
 
+.segments-column {
+  flex-direction: column;
+}
+
+.segments-column .segment {
+  flex: none;
+}
+
+.segments-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group > legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-weight: 800;
+}
+
+.factors {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.factor {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.factor-amount {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.bar {
+  height: 0.5rem;
+  overflow: hidden;
+  background: var(--soft);
+  border-radius: var(--radius-pill);
+}
+
+.bar div {
+  height: 100%;
+  background: var(--primary);
+}
+
 .form {
   display: flex;
   flex: 1;
@@ -303,6 +371,15 @@ button {
 
 /* Forced colours drop backgrounds: keep the selected pill recognisable. */
 @media (forced-colors: active) {
+  .bar {
+    border: 1px solid CanvasText;
+  }
+
+  .bar div {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
   .segment input:checked + span {
     forced-color-adjust: none;
     background: Highlight;

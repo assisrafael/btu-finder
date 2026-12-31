@@ -1,3 +1,4 @@
+import { DetailQuestions } from './detail.tsx';
 import { useMessages } from './i18n.tsx';
 import { roomMessages } from './room.messages.ts';
 import type { Room } from './room.ts';
@@ -33,6 +34,15 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear }: Props) 
         onSubmit();
       }}
     >
+      <Segmented
+        legend={text.level}
+        options={[
+          { value: 'quick', label: text.quick },
+          { value: 'detailed', label: text.detailed },
+        ]}
+        value={room.level}
+        onChange={(level) => onChange({ ...room, level })}
+      />
       <Card>
         <Field
           label={text.area}
@@ -65,6 +75,9 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear }: Props) 
           onChange={(value) => onChange({ ...room, strongSun: value === 'yes' })}
         />
       </Card>
+      {room.level === 'detailed' && (
+        <DetailQuestions room={room} onChange={onChange} invalid={invalid} />
+      )}
       <Actions>
         <Button type="submit">{text.calculate}</Button>
         <Button variant="secondary" onClick={onClear}>

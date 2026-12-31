@@ -3,7 +3,7 @@ import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { LanguageSwitch } from './language-switch.tsx';
 import { Result } from './result.tsx';
-import { NEW_ROOM, quickResult, translateRoom } from './room.ts';
+import { NEW_ROOM, roomResult, translateRoom } from './room.ts';
 import { RoomForm } from './room.tsx';
 import { Header } from './ui/header.tsx';
 import { UpdateNotice } from './update-notice.tsx';
@@ -19,7 +19,9 @@ export function App() {
   const [showing, setShowing] = useState(false);
   // Counts presses of the main button, to move to the first refused field on each.
   const [refusals, setRefusals] = useState(0);
-  const result = quickResult(room, language);
+  // Set while going from a result to the detailed questions.
+  const [refining, setRefining] = useState(false);
+  const result = roomResult(room, language);
 
   useEffect(() => {
     // A reload empties the form, so a result entry left from before no longer has a result.
@@ -32,6 +34,13 @@ export function App() {
   useLayoutEffect(() => {
     document.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
   }, [refusals]);
+
+  // The button pressed is gone with the result: leave the focus on the level that is now chosen.
+  useLayoutEffect(() => {
+    if (!refining || showing) return;
+    document.querySelector<HTMLInputElement>('input[value="detailed"]')?.focus();
+    setRefining(false);
+  }, [refining, showing]);
 
   function changeLanguage(next: Language) {
     setRoom(translateRoom(room, language, next));
@@ -53,6 +62,12 @@ export function App() {
     if (onResultEntry()) history.back();
   }
 
+  function refine() {
+    setRoom({ ...room, level: 'detailed' });
+    setRefining(true);
+    back();
+  }
+
   function clear() {
     setRoom(NEW_ROOM);
     setAsked(false);
@@ -64,7 +79,13 @@ export function App() {
       <LanguageSwitch legend={text.language} onChange={changeLanguage} />
       <Header kicker={text.kicker} title="BTU Finder" />
       {showing && result.ok ? (
-        <Result total={result.total} size={result.size} onBack={back} />
+        <Result
+          total={result.total}
+          size={result.size}
+          factors={result.factors}
+          onBack={back}
+          onRefine={room.level === 'quick' ? refine : undefined}
+        />
       ) : (
         <RoomForm
           room={room}
