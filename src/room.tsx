@@ -3,8 +3,7 @@ import { FullQuestions } from './full.tsx';
 import { useMessages } from './i18n.tsx';
 import { roomMessages } from './room.messages.ts';
 import type { Room } from './room.ts';
-import { roomsMessages } from './rooms.messages.ts';
-import { Actions, Button } from './ui/button.tsx';
+import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
 import { Segmented } from './ui/segmented.tsx';
@@ -15,15 +14,22 @@ type Props = {
   /** The refused answers, explained next to their fields. */
   invalid: readonly string[];
   onSubmit: () => void;
-  onClear: () => void;
-  onList: () => void;
-  /** Says where `onList` goes, when that is not the saved rooms. */
-  listLabel?: string | undefined;
 };
 
-export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList, listLabel }: Props) {
+const FORM_ID = 'room-form';
+
+/** The questions' main button, which stands outside their form to stay at the bottom. */
+export function SeeSize() {
+  const { calculate } = useMessages(roomMessages);
+  return (
+    <Button type="submit" form={FORM_ID}>
+      {calculate}
+    </Button>
+  );
+}
+
+export function RoomForm({ room, onChange, invalid, onSubmit }: Props) {
   const text = useMessages(roomMessages);
-  const { myRooms } = useMessages(roomsMessages);
 
   function error(field: 'area' | 'people' | 'devices') {
     if (!invalid.includes(field)) return undefined;
@@ -33,6 +39,7 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList, l
 
   return (
     <form
+      id={FORM_ID}
       class="form"
       noValidate
       onSubmit={(event) => {
@@ -86,15 +93,6 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList, l
         <DetailQuestions room={room} onChange={onChange} invalid={invalid} />
       )}
       {room.level === 'full' && <FullQuestions room={room} onChange={onChange} invalid={invalid} />}
-      <Actions>
-        <Button type="submit">{text.calculate}</Button>
-        <Button variant="secondary" onClick={onClear}>
-          {text.clear}
-        </Button>
-        <Button variant="secondary" onClick={onList}>
-          {listLabel ?? myRooms}
-        </Button>
-      </Actions>
     </form>
   );
 }

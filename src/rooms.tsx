@@ -8,6 +8,7 @@ import type { SavedRoom } from './rooms.storage.ts';
 import { Actions, Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
+import { focusTitle } from './ui/top-bar.tsx';
 
 type ListProps = {
   rooms: readonly SavedRoom[];
@@ -15,30 +16,21 @@ type ListProps = {
   /** Set when coming back to the list, to take a screen reader and the view to it. */
   focus: boolean;
   onNew: () => void;
-  onJobs: () => void;
   onOpen: (saved: SavedRoom) => void;
   onRename: (id: string, name: string) => void;
   onRemove: (id: string) => void;
 };
 
 /** The first screen: the rooms saved on this device. */
-export function RoomList({ rooms, unreadable, focus, onNew, onJobs, ...actions }: ListProps) {
+export function RoomList({ rooms, unreadable, focus, onNew, ...actions }: ListProps) {
   const text = useMessages(roomsMessages);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const focusHeading = () => {
-    heading.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  };
 
   useLayoutEffect(() => {
-    if (focus) focusHeading();
+    if (focus) focusTitle();
   }, []);
 
   return (
     <>
-      <h2 ref={heading} tabIndex={-1} class="list-title">
-        {text.title}
-      </h2>
       {unreadable && <p class="notice">{text.unreadable}</p>}
       {rooms.length === 0 && !unreadable && <p class="list-empty">{text.empty}</p>}
       {rooms.length > 0 && (
@@ -50,7 +42,7 @@ export function RoomList({ rooms, unreadable, focus, onNew, onJobs, ...actions }
                 {...actions}
                 onRemove={(id) => {
                   actions.onRemove(id);
-                  focusHeading();
+                  focusTitle();
                 }}
               />
             </li>
@@ -59,9 +51,6 @@ export function RoomList({ rooms, unreadable, focus, onNew, onJobs, ...actions }
       )}
       <Actions>
         <Button onClick={onNew}>{text.newRoom}</Button>
-        <Button variant="secondary" onClick={onJobs}>
-          {text.jobs}
-        </Button>
       </Actions>
     </>
   );
@@ -177,13 +166,15 @@ function RoomItem({ saved, onOpen, onRename, onRemove }: ItemProps) {
 type SaveProps = {
   /** The name the room is saved under, absent while it is not saved. */
   name: string | undefined;
+  /** The name being typed, kept by the app while other screens are visited. */
+  draft: string;
+  onDraft: (name: string) => void;
   onSave: (name: string) => void;
 };
 
 /** Names and saves the room on the result. */
-export function SaveRoom({ name: savedName, onSave }: SaveProps) {
+export function SaveRoom({ name: savedName, draft, onDraft, onSave }: SaveProps) {
   const text = useMessages(roomsMessages);
-  const [name, setName] = useState('');
   const [missing, setMissing] = useState(false);
 
   return (
@@ -195,15 +186,15 @@ export function SaveRoom({ name: savedName, onSave }: SaveProps) {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (name.trim() === '') setMissing(true);
-            else onSave(name.trim());
+            if (draft.trim() === '') setMissing(true);
+            else onSave(draft.trim());
           }}
         >
           <Field
             label={text.name}
-            value={name}
-            onInput={setName}
-            error={missing && name.trim() === '' ? text.nameMissing : undefined}
+            value={draft}
+            onInput={onDraft}
+            error={missing && draft.trim() === '' ? text.nameMissing : undefined}
           />
           <p class="result-note">{text.deviceOnly}</p>
           <Button type="submit" variant="secondary">

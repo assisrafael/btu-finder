@@ -34,7 +34,7 @@ function saveQ1(name: string, button: string) {
   press(button);
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Calcular');
+  press('Ver o tamanho');
   type('Nome do ambiente', name);
   press('Salvar');
 }
@@ -42,7 +42,7 @@ function saveQ1(name: string, button: string) {
 const addRoomToJob = (name: string) => {
   saveQ1(name, 'Novo ambiente nesta obra');
   press('Voltar');
-  press('Voltar à obra');
+  press('Voltar');
 };
 
 test('totals three rooms, follows a change and persists after reopening', () => {
@@ -56,7 +56,7 @@ test('totals three rooms, follows a change and persists after reopening', () => 
 
   press('Abrir A');
   type('Área do ambiente (m²)', '30');
-  press('Voltar à obra');
+  press('Voltar');
   expect(summary()).toEqual(['3', '46.000 BTU/h']);
 
   first.unmount();
@@ -70,20 +70,20 @@ test('adds a saved room to one job only, takes it out, renames and deletes the j
   renderApp();
   saveQ1('Quarto', 'Novo ambiente');
   press('Voltar');
-  press('Meus ambientes');
+  press('Voltar');
   createJob();
   press('Adicionar ambiente salvo');
   press('Adicionar Quarto');
   press('Concluir');
   expect(summary()).toEqual(['1', '12.000 BTU/h']);
 
-  press('Obras');
+  press('Voltar');
   type('Nome da obra', 'Loja');
   press('Criar obra');
   press('Adicionar ambiente salvo');
   expect(screen.getByText('Não há ambiente salvo fora de uma obra.')).toBeTruthy();
   press('Concluir');
-  press('Obras');
+  press('Voltar');
   press('Abrir Casa');
 
   press('Tirar da obra: Quarto');

@@ -253,13 +253,11 @@ type DocumentProps = {
   title: string;
   /** What is sent as text, between the title and the estimate note. */
   blocks: readonly string[];
-  back: string;
-  onBack: () => void;
   children: ComponentChildren;
 };
 
 /** A report on screen, with the ways to print it or send it as text. */
-function ReportDocument({ kind, title, blocks, back, onBack, children }: DocumentProps) {
+function ReportDocument({ kind, title, blocks, children }: DocumentProps) {
   const text = useMessages(reportMessages);
   const { estimate } = useMessages(resultMessages);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -300,9 +298,6 @@ function ReportDocument({ kind, title, blocks, back, onBack, children }: Documen
             {text.share}
           </Button>
         )}
-        <Button variant="secondary" onClick={onBack}>
-          {back}
-        </Button>
       </Actions>
       {failed && (
         <p class="notice" role="alert">
@@ -317,15 +312,13 @@ type Props = Result & {
   /** Absent while the room is not saved. */
   name: string | undefined;
   room: Room;
-  onBack: () => void;
 };
 
 /** The room's recommendation as one document. */
-export function Report({ name, room, onBack, ...result }: Props) {
+export function Report({ name, room, ...result }: Props) {
   const { language } = useLanguage();
   const text = useMessages(reportMessages);
   const roomText = useMessages(roomMessages);
-  const { back } = useMessages(resultMessages);
   const title = name ?? text.unnamed;
   const facts: Row[] = [today(language), [text.level, roomText[room.level]]];
   const sections = roomSections(room, result, language);
@@ -336,8 +329,6 @@ export function Report({ name, room, onBack, ...result }: Props) {
       title={title}
       // The facts follow the title with no blank line.
       blocks={[facts.map(line).join('\n'), ...sections.map(sectionText)]}
-      back={back}
-      onBack={onBack}
     >
       {list(facts)}
       {sections.map((section) => sectionView(section))}
@@ -373,16 +364,14 @@ function totalsSection(count: number, totals: JobTotals, language: Language): Se
 type JobProps = {
   job: SavedJob;
   rooms: readonly SavedRoom[];
-  onBack: () => void;
 };
 
 /** The job's totals and each of its rooms as one document. */
-export function JobReport({ job, rooms, onBack }: JobProps) {
+export function JobReport({ job, rooms }: JobProps) {
   const { language } = useLanguage();
   const text = useMessages(reportMessages);
   const roomText = useMessages(roomMessages);
   const { incomplete } = useMessages(roomsMessages);
-  const { backToJob } = useMessages(jobsMessages);
   const price = loadPrice();
 
   const members = rooms
@@ -411,8 +400,6 @@ export function JobReport({ job, rooms, onBack }: JobProps) {
           ...sections.map(sectionText),
         ]),
       ]}
-      back={backToJob}
-      onBack={onBack}
     >
       {list([date])}
       {sectionView(totals)}

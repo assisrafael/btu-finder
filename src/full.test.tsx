@@ -37,7 +37,7 @@ function saveF2() {
   type(/pessoas/, '3');
   type(/aparelhos/, '3');
   choose('Sim');
-  press('Calcular');
+  press('Ver o tamanho');
   type('Nome do ambiente', 'Escritório');
   press('Salvar');
   press('Refinar com mais detalhes');
@@ -55,14 +55,14 @@ function saveF2() {
   pick('O que há abaixo do ambiente?', 'O solo');
   pick('Uso do ambiente', 'Escritório');
   pick('Clima local', 'Muito quente');
-  press('Calcular');
+  press('Ver o tamanho');
   press('Refinar com mais detalhes');
 }
 
 function finishF2() {
   mark('Noroeste');
   pick('Cor das paredes externas', 'Escura');
-  press('Calcular');
+  press('Ver o tamanho');
 }
 
 test('refining shows the earlier answers and matches a worked example of the rules', () => {
@@ -121,7 +121,7 @@ test('keeps every answer on reopening and on going to a simpler level, in both l
   expect(city()).toBe('Teresina');
   expect(checked(WALLS)).toEqual(['West', 'Northwest']);
   expect(checked('Outside wall colour')).toEqual(['Dark']);
-  press('Calculate');
+  press('See the size');
   expect(page()).toContain('Calculated need: 23,642 BTU/h');
 });
 
@@ -129,11 +129,11 @@ test('keeps the answers only the full level asks', () => {
   const first = renderApp();
   press('Novo ambiente');
   type('Área do ambiente (m²)', '12');
-  press('Calcular');
+  press('Ver o tamanho');
   type('Nome do ambiente', 'Quarto');
   press('Salvar');
   press('Refinar com mais detalhes');
-  press('Calcular');
+  press('Ver o tamanho');
   press('Refinar com mais detalhes');
   chooseCity('Curitiba');
   pick(/De que são feitas/, /Tijolo/);
@@ -157,7 +157,7 @@ test('asks for one to three wall directions', () => {
   type('Área do ambiente (m²)', '12');
   choose('Completo');
   mark('Sudeste');
-  press('Calcular');
+  press('Ver o tamanho');
   expect(screen.getByText('Marque de 1 a 3 direções.')).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Norte' }));
 });

@@ -28,7 +28,7 @@ const figures = () =>
 function askQ1() {
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Calcular');
+  press('Ver o tamanho');
 }
 
 test('shows the worked example C1 for both kinds, as estimates in both languages', () => {
@@ -80,12 +80,13 @@ test('keeps the hours and days with the room, and clearing restores them', () =>
   type(/Horas/, '6');
   type(/Dias/, '20');
   press('Voltar');
-  press('Calcular');
+  press('Ver o tamanho');
   expect(value(/Horas/)).toBe('6');
   expect(value(/Dias/)).toBe('20');
 
   press('Voltar');
-  press('Limpar');
+  press('Voltar');
+  press('Novo ambiente');
   askQ1();
   expect(value(/Horas/)).toBe('8');
   expect(value(/Dias/)).toBe('30');
@@ -103,7 +104,7 @@ test('remembers the typed price after reopening, for every room and language', (
 
   renderApp();
   type('Room area (m²)', '30');
-  press('Calculate');
+  press('See the size');
   expect(value(/price/)).toBe('0.95');
 });
 
@@ -150,6 +151,6 @@ test('shows no cost when no size is recommended', () => {
   type(/pessoas/, '10');
   type(/aparelhos/, '5');
   fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
-  press('Calcular');
+  press('Ver o tamanho');
   expect(screen.queryByRole('heading', { name: 'Consumo e custo por mês' })).toBeNull();
 });

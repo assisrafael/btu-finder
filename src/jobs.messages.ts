@@ -26,7 +26,6 @@ export const jobsMessages = defineMessages({
     remove: 'Apagar obra',
     confirmRemove: 'Apagar esta obra? Os ambientes continuam salvos.',
     cancel: 'Cancelar',
-    backToJob: 'Voltar à obra',
     unreadable: 'Não foi possível ler todas as obras salvas neste aparelho.',
   },
   en: {
@@ -54,7 +53,6 @@ export const jobsMessages = defineMessages({
     remove: 'Delete job',
     confirmRemove: 'Delete this job? Its rooms stay saved.',
     cancel: 'Cancel',
-    backToJob: 'Back to job',
     unreadable: 'Some jobs saved on this device could not be read.',
   },
 });

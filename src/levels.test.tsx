@@ -197,7 +197,7 @@ test.each(languages)('shows a job mixing all three levels in $language', (expect
 test.each(languages)('reports a full-load room on its own in $language', (expected) => {
   openJob(['C', full]);
   press('Abrir C');
-  press('Calcular');
+  press('Ver o tamanho');
   press('Compartilhar ou imprimir');
   choose(expected.language);
 

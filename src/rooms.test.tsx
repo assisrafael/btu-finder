@@ -25,7 +25,7 @@ function saveQ1(name = 'Quarto') {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Calcular');
+  press('Ver o tamanho');
   type('Nome do ambiente', name);
   press('Salvar');
 }
@@ -47,7 +47,7 @@ test('asks for a name before saving', () => {
   renderApp();
   press('Novo ambiente');
   type('Área do ambiente (m²)', '12');
-  press('Calcular');
+  press('Ver o tamanho');
   press('Salvar');
   expect(screen.getByText('Dê um nome ao ambiente.')).toBeTruthy();
   expect(localStorage.getItem(ROOMS_KEY)).toBeNull();
@@ -75,7 +75,7 @@ test('restores every answer and the level, and keeps changes without a copy', ()
   expect(checked('Very hot')).toBe(true);
   expect(checked('Yes')).toBe(true);
   type('Room area (m²)', '20.5');
-  press('Calculate');
+  press('See the size');
   expect(value(/Hours/)).toBe('5');
   expect(checked(/127/)).toBe(true);
 
@@ -87,21 +87,22 @@ test('refines an opened quick room with no retyping', () => {
   renderApp();
   saveQ1();
   press('Voltar');
-  press('Meus ambientes');
+  press('Voltar');
   press('Abrir Quarto');
-  press('Calcular');
+  press('Ver o tamanho');
   press('Refinar com mais detalhes');
   expect(value('Área do ambiente (m²)')).toBe('16,9');
   expect(stored().rooms[0].room.level).toBe('detailed');
 });
 
-test('clearing an opened room leaves the saved one as it was', () => {
+test('starting another room leaves the saved one as it was', () => {
   renderApp();
   saveQ1();
   press('Voltar');
-  press('Limpar');
+  press('Voltar');
+  press('Novo ambiente');
   type('Área do ambiente (m²)', '30');
-  press('Meus ambientes');
+  press('Voltar');
   expect(listed()).toEqual(['16,9 m² · Rápido · 12.000 BTU/h']);
 });
 
@@ -109,7 +110,7 @@ test('renames, and deletes only after confirmation', () => {
   renderApp();
   saveQ1();
   press('Voltar');
-  press('Meus ambientes');
+  press('Voltar');
   press('Renomear Quarto');
   type('Nome do ambiente', ' Sala ');
   press('Salvar nome');

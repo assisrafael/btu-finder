@@ -7,7 +7,7 @@ import { LanguageSwitch } from './language-switch.tsx';
 import { JobReport, Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
-import { RoomForm } from './room.tsx';
+import { RoomForm, SeeSize } from './room.tsx';
 import { roomsMessages } from './rooms.messages.ts';
 import {
   addJob,
@@ -20,14 +20,15 @@ import {
   type SavedRoom,
 } from './rooms.storage.ts';
 import { RoomList, SaveRoom } from './rooms.tsx';
-import { Header } from './ui/header.tsx';
+import { Tabs } from './ui/tabs.tsx';
+import { TopBar } from './ui/top-bar.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
 type View = 'list' | 'jobs' | 'job' | 'form' | 'result' | 'report' | 'jobReport';
 /** `jobId` is the job being looked at, or the one the questions were reached from. */
 type Entry = { view: View; jobId?: string | undefined };
 
-// Each screen after the list has a history entry, so the device's back button returns from it.
+// Each screen but the rooms list has a history entry, so the device's back button returns from it.
 const currentEntry = (): Entry => (history.state as Entry | null) ?? { view: 'list' };
 
 export function App() {
@@ -42,6 +43,9 @@ export function App() {
   // The saved room being worked on, whose changes are kept as they are made.
   const [openId, setOpenId] = useState<string>();
   const [failed, setFailed] = useState(false);
+  // Names typed and not yet saved, kept while other screens are visited.
+  const [roomDraft, setRoomDraft] = useState('');
+  const [jobDraft, setJobDraft] = useState('');
   // Set after leaving the list, so that coming back to it moves the focus.
   const [left, setLeft] = useState(false);
   // Counts presses of the main button, to move to the first refused field on each.
@@ -105,6 +109,7 @@ export function App() {
     setRoom(next);
     setOpenId(id);
     setAsked(false);
+    setRoomDraft('');
     setEntering(true);
     show({ view: 'form', jobId: view === 'job' ? jobId : undefined });
   }
@@ -128,7 +133,9 @@ export function App() {
   function createJob(newName: string) {
     const id = addJob(newName);
     kept(id !== undefined);
-    if (id !== undefined) show({ view: 'job', jobId: id });
+    if (id === undefined) return;
+    setJobDraft('');
+    show({ view: 'job', jobId: id });
   }
 
   function deleteJob(id: string) {
@@ -147,14 +154,10 @@ export function App() {
     setScreen({ view: 'result', jobId });
   }
 
-  function back() {
-    goBack({ view: 'form', jobId });
-  }
-
   function refine() {
     changeRoom({ ...room, level: room.level === 'quick' ? 'detailed' : 'full' });
     setEntering(true);
-    back();
+    goBack({ view: 'form', jobId });
   }
 
   // Empties the form for another room: a saved one is left as it is.
@@ -164,32 +167,84 @@ export function App() {
     setAsked(false);
   }
 
+  // What is on screen, which is not `view` when its job or result is gone.
+  const screen =
+    view === 'list' || view === 'jobs'
+      ? view
+      : view === 'job' || view === 'jobReport'
+        ? job
+          ? view
+          : 'jobs'
+        : (view === 'result' || view === 'report') && !result.ok
+          ? 'form'
+          : view;
+  const tab = screen === 'list' || screen === 'jobs' ? screen : undefined;
+  const title =
+    screen === 'list'
+      ? roomsText.title
+      : screen === 'jobs'
+        ? jobsText.title
+        : screen === 'job' || screen === 'jobReport'
+          ? job!.name
+          : (name ?? roomsText.newRoom);
+
+  // The arrow goes to the screen this one was reached from.
+  const previous: Entry | undefined = tab
+    ? undefined
+    : screen === 'job'
+      ? { view: 'jobs' }
+      : screen === 'jobReport'
+        ? { view: 'job', jobId }
+        : screen === 'result'
+          ? { view: 'form', jobId }
+          : screen === 'report'
+            ? { view: 'result', jobId }
+            : job
+              ? { view: 'job', jobId }
+              : { view: 'list' };
+
+  // Rooms is home: its tab goes back to it, so that switching tabs never piles up history.
+  function selectTab(next: 'list' | 'jobs') {
+    if (next === tab) return;
+    if (next === 'jobs') show({ view: 'jobs' });
+    else {
+      setFailed(false);
+      setLeft(true);
+      goBack({ view: 'list' });
+    }
+  }
+
   return (
     <main class="screen">
+      <TopBar
+        key={`${screen}:${jobId}`}
+        title={title}
+        backLabel={text.back}
+        onBack={previous && (() => goBack(previous))}
+      />
       <UpdateNotice />
       <LanguageSwitch legend={text.language} onChange={changeLanguage} />
-      <Header kicker={text.kicker} title="BTU Finder" />
-      {view === 'list' ? (
+      {screen === 'list' ? (
         <RoomList
           rooms={stored.rooms}
           unreadable={stored.unreadable}
           focus={left}
-          onJobs={() => show({ view: 'jobs' })}
           onNew={() => enter(NEW_ROOM)}
           onOpen={open}
           onRename={(id, newName) => kept(updateRoom(id, { name: newName }))}
           onRemove={remove}
         />
-      ) : view === 'jobs' || ((view === 'job' || view === 'jobReport') && !job) ? (
+      ) : screen === 'jobs' ? (
         <JobList
           jobs={stored.jobs}
           rooms={stored.rooms}
           unreadable={stored.jobsUnreadable}
+          draft={jobDraft}
+          onDraft={setJobDraft}
           onCreate={createJob}
           onOpen={(id) => show({ view: 'job', jobId: id })}
-          onBack={() => goBack({ view: 'list' })}
         />
-      ) : view === 'job' && job ? (
+      ) : screen === 'job' && job ? (
         <JobScreen
           key={job.id}
           job={job}
@@ -202,59 +257,60 @@ export function App() {
           onRename={(newName) => kept(renameJob(job.id, newName))}
           onRemove={() => deleteJob(job.id)}
           onReport={() => show({ view: 'jobReport', jobId: job.id })}
-          onBack={() => goBack({ view: 'jobs' })}
         />
-      ) : view === 'jobReport' && job ? (
-        <JobReport
-          job={job}
-          rooms={stored.rooms}
-          onBack={() => goBack({ view: 'job', jobId: job.id })}
-        />
-      ) : view === 'result' && result.ok ? (
+      ) : screen === 'jobReport' && job ? (
+        <JobReport job={job} rooms={stored.rooms} />
+      ) : screen === 'result' && result.ok ? (
         <Result
           total={result.total}
           size={result.size}
           factors={result.factors}
           room={room}
           onRoomChange={changeRoom}
-          onBack={back}
           onReport={() => show({ view: 'report', jobId })}
           onRefine={room.level === 'full' ? undefined : refine}
         >
-          <SaveRoom name={name} onSave={save} />
+          <SaveRoom name={name} draft={roomDraft} onDraft={setRoomDraft} onSave={save} />
         </Result>
-      ) : view === 'report' && result.ok ? (
+      ) : screen === 'report' && result.ok ? (
         <Report
           name={name}
           total={result.total}
           size={result.size}
           factors={result.factors}
           room={room}
-          onBack={() => goBack({ view: 'result', jobId })}
         />
       ) : (
         <>
-          {name !== undefined && (
-            <div>
-              <h2 class="list-title">{name}</h2>
-              <p class="result-note">{roomsText.autosaved}</p>
-            </div>
-          )}
+          {name !== undefined && <p class="result-note">{roomsText.autosaved}</p>}
           <RoomForm
             room={room}
             onChange={changeRoom}
             invalid={asked && !result.ok ? result.invalid : []}
             onSubmit={submit}
-            onClear={clear}
-            onList={() => goBack(job ? { view: 'job', jobId } : { view: 'list' })}
-            listLabel={job && jobsText.backToJob}
           />
         </>
       )}
-      {failed && (
-        <p class="notice save-failed" role="alert">
-          {roomsText.saveFailed}
-        </p>
+      {(tab || screen === 'form' || failed) && (
+        <div class="bottom-bar">
+          {failed && (
+            <p class="notice save-failed" role="alert">
+              {roomsText.saveFailed}
+            </p>
+          )}
+          {screen === 'form' && <SeeSize />}
+          {tab && (
+            <Tabs
+              label={text.sections}
+              tabs={[
+                { id: 'list', name: roomsText.title },
+                { id: 'jobs', name: jobsText.title },
+              ]}
+              current={tab}
+              onSelect={selectTab}
+            />
+          )}
+        </div>
       )}
     </main>
   );

@@ -14,10 +14,46 @@ const renderApp = () => {
   return view;
 };
 
-test('shows the app name and what it does', () => {
+const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+const tab = (name: string) => screen.queryByRole('button', { name });
+
+test('opens on the rooms, with a tab for each list and no arrow', () => {
+  render(
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>,
+  );
+  expect(title()).toBe('Ambientes');
+  expect(tab('Ambientes')!.getAttribute('aria-current')).toBe('page');
+  expect(tab('Voltar')).toBeNull();
+
+  const { length } = history;
+  press('Obras');
+  expect(title()).toBe('Obras');
+  expect(tab('Obras')!.getAttribute('aria-current')).toBe('page');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  press('Obras');
+  expect(history.length).toBe(length + 1);
+  press('Ambientes');
+  expect(title()).toBe('Ambientes');
+});
+
+test('names each screen below the tabs, with an arrow and no tabs', () => {
   renderApp();
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('BTU Finder');
-  expect(screen.getByText(/ar-condicionado, em BTU\/h/)).toBeTruthy();
+  expect(title()).toBe('Novo ambiente');
+  expect(tab('Obras')).toBeNull();
+  press('Voltar');
+  expect(title()).toBe('Ambientes');
+});
+
+test('keeps a name being typed when the report is visited', () => {
+  renderApp();
+  describeQ1();
+  press('Ver o tamanho');
+  type('Nome do ambiente', 'Sala');
+  press('Compartilhar ou imprimir');
+  press('Voltar');
+  expect(value('Nome do ambiente')).toBe('Sala');
 });
 
 const type = (label: string | RegExp, value: string) =>
@@ -37,7 +73,7 @@ function describeQ1() {
 test('answers a worked example with the size to buy and the need', () => {
   renderApp();
   describeQ1();
-  press('Calcular');
+  press('Ver o tamanho');
 
   expect(answer().textContent).toBe('Compre este tamanho');
   expect(document.activeElement).toBe(answer());
@@ -56,7 +92,7 @@ test('counts strong sun', () => {
   type(/pessoas/, '3');
   type(/aparelhos/, '2');
   fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
-  press('Calcular');
+  press('Ver o tamanho');
   expect(card()).toContain('22.000 BTU/h');
   expect(card()).toContain('18.400 BTU/h');
 });
@@ -65,13 +101,13 @@ test('going back, by either button, keeps what was typed', () => {
   renderApp();
   describeQ1();
   fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
-  press('Calcular');
+  press('Ver o tamanho');
   press('Voltar');
   expect(value('Área do ambiente (m²)')).toBe('16,9');
   expect(value(/aparelhos/)).toBe('2');
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Sim' }).checked).toBe(true);
 
-  press('Calcular');
+  press('Ver o tamanho');
   // What the browser does on its own back button: restore the entry of the questions.
   act(() => {
     history.replaceState({ view: 'form' }, '');
@@ -84,7 +120,7 @@ test('explains empty and invalid fields next to them, in both languages', () => 
   renderApp();
   type(/pessoas/, '1,5');
   type(/aparelhos/, '');
-  press('Calcular');
+  press('Ver o tamanho');
 
   const explanation = (label: RegExp) =>
     document.getElementById(screen.getByLabelText(label).getAttribute('aria-describedby') ?? '')
@@ -109,7 +145,7 @@ test('explains a need above the largest size instead of recommending one', () =>
   type(/pessoas/, '10');
   type(/aparelhos/, '5');
   fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
-  press('Calcular');
+  press('Ver o tamanho');
 
   expect(answer().textContent).toBe('Acima do maior tamanho');
   expect(card()).toContain('72.400 BTU/h');
@@ -117,10 +153,11 @@ test('explains a need above the largest size instead of recommending one', () =>
   expect(card()).not.toContain('Compre');
 });
 
-test('clearing restores the defaults', () => {
+test('a new room starts from the defaults', () => {
   renderApp();
   describeQ1();
-  press('Limpar');
+  press('Voltar');
+  press('Novo ambiente');
   expect(value('Área do ambiente (m²)')).toBe('');
   expect(value(/pessoas/)).toBe('2');
   expect(value(/aparelhos/)).toBe('1');
@@ -139,12 +176,11 @@ test('switching to English changes all text at once and stays after reopening', 
 
   expect(document.documentElement.lang).toBe('en');
   expect(screen.getByLabelText<HTMLInputElement>('Room area (m²)').value).toBe('2.5');
-  for (const name of ['Calculate', 'Clear']) screen.getByRole('button', { name });
+  for (const name of ['See the size', 'Back']) screen.getByRole('button', { name });
   for (const name of ['Language', 'Does strong sun reach the room, typically in the afternoon?']) {
     screen.getByRole('group', { name });
   }
   for (const name of ['No', 'Yes']) screen.getByRole('radio', { name });
-  expect(screen.getByText(/Find the air conditioner capacity/)).toBeTruthy();
 
   first.unmount();
   renderApp();
@@ -176,7 +212,7 @@ const choose = (name: string | RegExp) => fireEvent.click(screen.getByRole('radi
 test('explains a quick result, one row per factor adding up to the need', () => {
   renderApp();
   describeQ1();
-  press('Calcular');
+  press('Ver o tamanho');
 
   expect(screen.getByRole('heading', { name: 'Por que este número' })).toBeTruthy();
   expect(rows()).toEqual([
@@ -195,7 +231,7 @@ test('refines a quick result, keeping the answers and using the detailed default
   renderApp();
   // Example D1 of docs/CALCULATIONS.md: 8,610 BTU/h, so 9,000.
   type('Área do ambiente (m²)', '12');
-  press('Calcular');
+  press('Ver o tamanho');
   press('Refinar com mais detalhes');
 
   expect(value('Área do ambiente (m²)')).toBe('12');
@@ -208,7 +244,7 @@ test('refines a quick result, keeping the answers and using the detailed default
   expect(value(/equipamentos/)).toBe('135');
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Sudeste' }).checked).toBe(true);
 
-  press('Calcular');
+  press('Ver o tamanho');
   expect(card()).toContain('9.000 BTU/h');
   expect(card()).toContain('8.610 BTU/h');
   expect(rows().map((row) => row[1])).toEqual([1190, 298, 631, 975, 2381, 619, 785, 487, 461, 783]);
@@ -236,7 +272,7 @@ test('matches a worked example with every detailed answer, and keeps it across l
   type(/sem ar-condicionado/, '5');
   fireEvent.click(screen.getAllByRole('radio', { name: 'Outro andar' })[0]!);
   choose('Muito quente');
-  press('Calcular');
+  press('Ver o tamanho');
 
   const expected = () => {
     expect(card()).toContain('18.000 BTU/h');
@@ -248,11 +284,11 @@ test('matches a worked example with every detailed answer, and keeps it across l
   press('Voltar');
   choose('Rápido');
   expect(screen.queryByLabelText(/Área da janela/)).toBeNull();
-  press('Calcular');
+  press('Ver o tamanho');
   expect(rows()).toHaveLength(4);
   press('Voltar');
   choose('Detalhado');
-  press('Calcular');
+  press('Ver o tamanho');
   expected();
 
   // Another language reads the same numbers.
@@ -266,7 +302,7 @@ test('explains refused detailed answers, which the quick level does not ask', ()
   choose('Detalhado');
   type(/Área da janela/, '0');
   type(/Altura do teto/, '');
-  press('Calcular');
+  press('Ver o tamanho');
   expect(screen.getByText('Use um número de 0,1 a 50.')).toBeTruthy();
   expect(screen.getByText('Informe um número.')).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByLabelText(/Área da janela/));
@@ -274,6 +310,6 @@ test('explains refused detailed answers, which the quick level does not ask', ()
   press('Remover janela 1');
   expect(screen.queryByLabelText(/Área da janela/)).toBeNull();
   choose('Rápido');
-  press('Calcular');
+  press('Ver o tamanho');
   expect(card()).toContain('12.000 BTU/h');
 });

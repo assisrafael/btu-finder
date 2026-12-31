@@ -93,14 +93,107 @@ button {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 0 max(1rem, env(safe-area-inset-right)) 1.5rem max(1rem, env(safe-area-inset-left));
 }
 
-.header h1 {
+/* A focused field is scrolled clear of the bars. */
+html {
+  scroll-padding: 5rem 0 7rem;
+}
+
+/* The name of the screen and the way back, in view wherever the page is scrolled to. */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 -1rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  background: var(--page);
+  border-bottom: 1px solid var(--card-border);
+}
+
+.top-bar h1 {
+  min-width: 0;
   margin: 0;
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Focused by the app, to be read out: it is not a control. */
+.top-bar h1:focus {
+  outline: none;
+}
+
+.back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-left: -0.75rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.back svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The main button or the tabs, fixed at the bottom without covering the end of the page. */
+.bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: auto -1rem -1.5rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--page);
+  border-top: 1px solid var(--card-border);
+}
+
+/* After the screen's own buttons, which are the ones pushed to the bottom. */
+.actions ~ .bottom-bar {
+  margin-top: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tab {
+  flex: 1;
+  min-height: 48px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--secondary);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tab[aria-current='page'] {
+  background: var(--soft);
+  color: var(--text);
+  box-shadow: inset 0 -3px var(--primary);
 }
 
 .kicker {
@@ -541,10 +634,7 @@ button {
   font-weight: 600;
 }
 
-/* Stays in view wherever the page is scrolled to. */
 .save-failed {
-  position: sticky;
-  bottom: 0.5rem;
   border: 2px solid var(--error);
 }
 
@@ -635,6 +725,11 @@ button {
     font-size: 12px;
   }
 
+  .top-bar,
+  .bottom-bar {
+    display: none;
+  }
+
   .screen:has(.report) {
     display: block;
     max-width: none;
@@ -679,6 +774,12 @@ button {
   .bar div {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+
+  .tab[aria-current='page'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 
   .segment input:checked + span {
