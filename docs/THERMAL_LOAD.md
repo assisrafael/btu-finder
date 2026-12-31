@@ -97,7 +97,7 @@ All choices and defaults are [A]; the values behind them are in section 4.
 
 | Identifier | Question | Choices | Default |
 |---|---|---|---|
-| `city` | Nearest city | the 27 state capitals | from `climate`: mild → Curitiba; slightly hot → São Paulo; hot → Rio de Janeiro; very hot → Teresina |
+| `city` | Nearest city | the cities of [CLIMATE.md](CLIMATE.md) | from `climate`: mild → Curitiba; slightly hot → São Paulo; hot → Rio de Janeiro; very hot → Teresina |
 | `wallDirections` | Which way do the other outside walls face? | 1 to 3 of the 8 directions | direction of the first window; with no window, as `strongSun` |
 | `wallMaterial` | What are the walls made of? | ceramic block 9 cm or 14 cm, concrete block 9 cm or 14 cm, solid brick 10 cm | light walls → ceramic 9 cm; heavy → ceramic 14 cm |
 | `wallColour` | Outside wall colour | light, medium, dark | medium |
@@ -190,11 +190,13 @@ These are computed by the author from the sources above, not measured. As a chec
 
 ## 5. Climate values by city
 
+The tables below give the 27 state capitals. [CLIMATE.md](CLIMATE.md) lists the other cities of the app, whose values follow the same rules.
+
 Each city needs: latitude, air pressure, design month, daily temperature range, design dry-bulb and coincident wet-bulb temperature, `taub` and `taud`; from them come the temperature and sun at each hour and the humidity of the air.
 
 ### 5.1 Design conditions
 
-[OBL], for the hottest month of each station: the **1 %** cooling dry-bulb temperature, its coincident wet bulb and the daily range. Choosing 1 % (not 0.4 %) and the station for each capital (its airport where there is one) is [A]. Humidity ratios are computed with [PSY] from dry bulb, wet bulb and pressure (indoors: 24 °C, 50 %).
+[OBL], for the hottest month of each station: the **1 %** cooling dry-bulb temperature, its coincident wet bulb and the daily range. Latitude is shown to two decimals; the sun values of 5.2 use the station's full latitude. Choosing 1 % (not 0.4 %) and the station for each capital (its airport where there is one) is [A]. Humidity ratios are computed with [PSY] from dry bulb, wet bulb and pressure (indoors: 24 °C, 50 %).
 
 | City (state) | Station (WMO) | Latitude | Pressure (Pa) | Month | Range (K) | Dry bulb (°C) | Wet bulb (°C) | taub | taud | Outdoor humidity (g/kg) | Indoor humidity (g/kg) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -438,6 +440,6 @@ Recommended size: **9,000 BTU/h**.
 - Thermal mass (heat stored and released later), for walls, slabs and furniture.
 - Shade from neighbours, eaves, balconies or trees, beyond choosing "south or shaded" for a wall and a window protection.
 - Sun in other months. The design month is the hottest one, when a north-facing window gets little sun; in autumn and winter it gets much more, on cooler days [A].
-- Cities other than the 27 capitals, and places whose climate differs from their nearest capital (for example highlands).
+- Cities not listed in [CLIMATE.md](CLIMATE.md), and places whose climate differs from their nearest listed city (for example highlands).
 - Heat through the ground, kitchen appliances' steam, doors left open (beyond `airRenewal`), and longwave exchange with the sky.
 - The results are not checked against a full hour-by-hour simulation or an engineer's calculation [A].
