@@ -25,6 +25,11 @@ const monthly = () => text('.cost-table td');
 
 function createJob(name = 'Casa') {
   press('Obras');
+  newJob(name);
+}
+
+function newJob(name: string) {
+  press('Nova obra');
   type('Nome da obra', name);
   press('Criar obra');
 }
@@ -40,7 +45,8 @@ function saveQ1(name: string, button: string) {
 }
 
 const addRoomToJob = (name: string) => {
-  saveQ1(name, 'Novo ambiente nesta obra');
+  press('Adicionar ambiente');
+  saveQ1(name, 'Novo ambiente');
   press('Voltar');
   press('Voltar');
 };
@@ -54,7 +60,7 @@ test('totals three rooms, follows a change and persists after reopening', () => 
   expect(monthly()).toEqual(['174', '306', 'R$ 174,63', 'R$ 306,93']);
   expect(text('.job-room-size')).toEqual(Array(3).fill('12.000 BTU/h'));
 
-  press('Abrir A');
+  press('A');
   type('Área do ambiente (m²)', '30');
   press('Voltar');
   expect(summary()).toEqual(['3', '46.000 BTU/h']);
@@ -62,47 +68,118 @@ test('totals three rooms, follows a change and persists after reopening', () => 
   first.unmount();
   renderApp();
   press('Obras');
-  press('Abrir Casa');
+  press('Casa');
   expect(summary()).toEqual(['3', '46.000 BTU/h']);
 });
 
-test('adds a saved room to one job only, takes it out, renames and deletes the job', () => {
-  renderApp();
+const addSaved = (name: string) => {
+  press('Adicionar ambiente');
+  press(`Adicionar ${name}`);
+};
+const menu = (name: string) => press(`Opções: ${name}`);
+const names = () => text('.room-name');
+
+function jobWithSavedRoom() {
   saveQ1('Quarto', 'Novo ambiente');
   press('Voltar');
   press('Voltar');
   createJob();
-  press('Adicionar ambiente salvo');
-  press('Adicionar Quarto');
-  press('Concluir');
+  addSaved('Quarto');
+}
+
+test('adds a saved room to one job only, and takes it out from its menu', () => {
+  renderApp();
+  jobWithSavedRoom();
   expect(summary()).toEqual(['1', '12.000 BTU/h']);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Adicionar ambiente' }));
 
   press('Voltar');
-  type('Nome da obra', 'Loja');
-  press('Criar obra');
-  press('Adicionar ambiente salvo');
+  newJob('Loja');
+  press('Adicionar ambiente');
   expect(screen.getByText('Não há ambiente salvo fora de uma obra.')).toBeTruthy();
-  press('Concluir');
+  press('Fechar');
   press('Voltar');
-  press('Abrir Casa');
+  press('Casa');
 
-  press('Tirar da obra: Quarto');
+  menu('Quarto');
+  press('Tirar da obra');
   expect(summary()).toEqual(['0', '0 BTU/h']);
-  press('Adicionar ambiente salvo');
-  press('Adicionar Quarto');
-  press('Concluir');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  expect(stored().rooms[0]).not.toHaveProperty('jobId');
+});
 
+test('renames a room and deletes it from the job, with undo', () => {
+  renderApp();
+  jobWithSavedRoom();
+  menu('Quarto');
+  press('Renomear');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar nome');
+  expect(names()).toEqual(['Sala']);
+
+  const before = stored();
+  menu('Sala');
+  press('Apagar');
+  expect(summary()).toEqual(['0', '0 BTU/h']);
+  press('Desfazer');
+  expect(stored()).toEqual(before);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sala' }));
+});
+
+test('renames the job from its screen and from the list', () => {
+  renderApp();
+  createJob();
+  menu('Casa');
   press('Renomear obra');
   type('Nome da obra', 'Apartamento');
   press('Salvar nome');
-  expect(screen.getByRole('heading', { name: 'Apartamento' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 1, name: 'Apartamento' })).toBeTruthy();
 
+  press('Voltar');
+  menu('Apartamento');
+  press('Renomear obra');
+  type('Nome da obra', 'Loja');
+  press('Salvar nome');
+  expect(names()).toEqual(['Loja']);
+});
+
+test('asks for the name of a new job, and keeps what was typed if the sheet is closed', () => {
+  renderApp();
+  press('Obras');
+  press('Nova obra');
+  press('Criar obra');
+  expect(screen.getByText('Dê um nome à obra.')).toBeTruthy();
+  type('Nome da obra', 'Casa');
+  press('Fechar');
+  press('Nova obra');
+  press('Criar obra');
+  expect(screen.getByRole('heading', { level: 1, name: 'Casa' })).toBeTruthy();
+});
+
+test.each(['its screen', 'the list'])('deletes a job from %s and undoes it', (where) => {
+  renderApp();
+  jobWithSavedRoom();
+  press('Voltar');
+  newJob('Loja');
+  press('Voltar');
+  if (where === 'its screen') press('Casa');
+  const before = stored();
+
+  menu('Casa');
   press('Apagar obra');
-  press('Apagar obra');
-  expect(screen.queryByRole('heading', { name: 'Apartamento' })).toBeNull();
-  expect(stored().jobs.map((job: { name: string }) => job.name)).toEqual(['Loja']);
+  expect(names()).toEqual(['Loja']);
   expect(stored().rooms).toHaveLength(1);
   expect(stored().rooms[0]).not.toHaveProperty('jobId');
+  expect(screen.getByRole('status').textContent).toContain('Obra apagada: Casa');
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Desfazer' }));
+
+  press('Desfazer');
+  expect(stored()).toEqual(before);
+  expect(names()).toEqual(['Casa', 'Loja']);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Casa' }));
+  press('Casa');
+  expect(summary()).toEqual(['1', '12.000 BTU/h']);
 });
 
 test('keeps rooms saved before jobs existed, and leaves incomplete ones out of totals', () => {
@@ -113,9 +190,8 @@ test('keeps rooms saved before jobs existed, and leaves incomplete ones out of t
   renderApp();
   expect(text('.room-name')).toEqual(['Antigo', 'Vazio']);
   createJob();
-  press('Adicionar ambiente salvo');
-  press('Adicionar Antigo');
-  press('Adicionar Vazio');
+  addSaved('Antigo');
+  addSaved('Vazio');
   expect(summary()).toEqual(['2', '12.000 BTU/h']);
   expect(screen.getByText(/fora dos totais.*: 1$/)).toBeTruthy();
   expect(stored().rooms.map((saved: { name: string }) => saved.name)).toEqual(['Antigo', 'Vazio']);
@@ -125,10 +201,23 @@ test('returns to the job with the back button of the device', () => {
   renderApp();
   createJob();
   const job = history.state;
-  press('Novo ambiente nesta obra');
+  press('Adicionar ambiente');
+  press('Novo ambiente');
   act(() => {
     history.replaceState(job, '');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   expect(screen.getByRole('heading', { name: 'Casa' })).toBeTruthy();
+});
+
+test('opens a job saved before this change with its rooms and totals', () => {
+  const room = { level: 'quick', area: '16,9', people: '2', devices: '2', strongSun: false };
+  const saved = { id: 'a', name: 'Antigo', language: 'pt-BR', jobId: 'j', room };
+  const jobs = [{ id: 'j', name: 'Casa' }];
+  localStorage.setItem(ROOMS_KEY, JSON.stringify({ version: 1, jobs, rooms: [saved] }));
+  renderApp();
+  press('Obras');
+  press('Casa');
+  expect(summary()).toEqual(['1', '12.000 BTU/h']);
+  expect(names()).toEqual(['Antigo']);
 });

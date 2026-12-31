@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, Ref } from 'preact';
 
 type Props = {
   /** `primary` is the screen's main action (filled); `secondary` is outlined. */
@@ -12,6 +12,7 @@ type Props = {
   form?: string;
   /** The id of what says more about the button. */
   describedBy?: string;
+  buttonRef?: Ref<HTMLButtonElement>;
   children: ComponentChildren;
 };
 
@@ -22,10 +23,12 @@ export function Button({
   label,
   form,
   describedBy,
+  buttonRef,
   children,
 }: Props) {
   return (
     <button
+      ref={buttonRef}
       type={type}
       class={`button button-${variant}`}
       onClick={onClick}

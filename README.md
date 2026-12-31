@@ -21,10 +21,13 @@ with an offer to undo that lasts until the next change. Rooms are kept on the de
 The result also opens a report of the room, with every answer used and every figure, to print or save
 as PDF with the browser, or to send as text where the device can share.
 
-Saved rooms can be grouped into jobs, one per client or property. A job shows the number of rooms, the
-total capacity to buy and the total monthly use and cost, inverter and conventional apart. A room
-belongs to at most one job, and deleting a job keeps its rooms. A job also opens one report, with its
-totals followed by every room, to print or send the same way.
+Saved rooms can be grouped into jobs, one per client or property. The jobs list has a "New job"
+button, and each job's "⋯" menu renames or deletes it. A job shows the number of rooms, the total
+capacity to buy, the total monthly use and cost, inverter and conventional apart, and its rooms, each
+with the same menu as on the rooms list. "Add room" starts a new room in the job or adds a saved one
+that is in none. A room belongs to at most one job, and deleting a job keeps its rooms. Deleting a job
+or a room can be undone until the next change; undoing a job puts its rooms back in it. A job also
+opens one report, with its totals followed by every room, to print or send the same way.
 
 Everything runs in the browser: there is no server, account or analytics.
 

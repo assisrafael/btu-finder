@@ -1,3 +1,5 @@
+import type { ComponentChildren } from 'preact';
+
 type Props = {
   title: string;
   /** Read for the arrow. */
@@ -8,9 +10,11 @@ type Props = {
   settingsLabel: string;
   /** Absent on the screens that have no gear. */
   onSettings?: (() => void) | undefined;
+  /** A control for what the screen is about, at the far end. */
+  action?: ComponentChildren;
 };
 
-export function TopBar({ title, backLabel, onBack, settingsLabel, onSettings }: Props) {
+export function TopBar({ title, backLabel, onBack, settingsLabel, onSettings, ...props }: Props) {
   return (
     <header class="top-bar">
       {onBack && (
@@ -34,6 +38,7 @@ export function TopBar({ title, backLabel, onBack, settingsLabel, onSettings }: 
           </svg>
         </button>
       )}
+      {props.action}
     </header>
   );
 }
