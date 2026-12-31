@@ -11,7 +11,7 @@ import type { Room } from './room.ts';
 // room's location as its `jobId`.
 export const ROOMS_KEY = 'btu-finder:rooms';
 export const LOCATION_KEY = 'btu-finder:location';
-const VERSION = 1;
+export const ROOMS_VERSION = 1;
 
 /** A room as kept on the device: what was answered, never what was calculated from it. */
 export interface SavedRoom {
@@ -39,7 +39,7 @@ export interface Location {
 
 type Data = Record<string, unknown>;
 
-const isData = (value: unknown): value is Data =>
+export const isData = (value: unknown): value is Data =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown) => typeof value === 'string';
 const optional = (value: unknown, check: (value: unknown) => boolean) =>
@@ -96,25 +96,25 @@ function isRoom(value: unknown): boolean {
   );
 }
 
-const isSavedRoom = (value: unknown): value is Data & SavedRoom =>
+export const isSavedRoom = (value: unknown): value is Data & SavedRoom =>
   isData(value) &&
   isText(value.id) &&
   isText(value.name) &&
   languages.some((language) => language === value.language) &&
   isRoom(value.room);
 
-const isStoredLocation = (value: unknown): value is Data & StoredLocation =>
+export const isStoredLocation = (value: unknown): value is Data & StoredLocation =>
   isData(value) && isText(value.id) && isText(value.name);
 
-type Stored = Data & { rooms: unknown[] };
+export type Stored = Data & { rooms: unknown[] };
 
 /** `undefined` when storage is blocked or holds something this version cannot read. */
-function read(): Stored | undefined {
+export function readStored(): Stored | undefined {
   try {
     const text = localStorage.getItem(ROOMS_KEY);
-    if (text === null) return { version: VERSION, rooms: [] };
+    if (text === null) return { version: ROOMS_VERSION, rooms: [] };
     const data: unknown = JSON.parse(text);
-    if (isData(data) && data.version === VERSION && Array.isArray(data.rooms)) {
+    if (isData(data) && data.version === ROOMS_VERSION && Array.isArray(data.rooms)) {
       return { ...data, rooms: data.rooms };
     }
   } catch {
@@ -128,7 +128,7 @@ function read(): Stored | undefined {
  * be read is never written over. Returns whether the change was kept.
  */
 function write(change: (data: Stored) => Stored | undefined): boolean {
-  const data = read();
+  const data = readStored();
   const next = data && change(data);
   if (!next) return false;
   try {
@@ -271,7 +271,7 @@ export function loadLocations(): {
   unreadable: boolean;
   locationsUnreadable: boolean;
 } {
-  const stored = read();
+  const stored = readStored();
   const data = toLocations(stored ?? { rooms: [] });
   const { locations, locationOf } = locationsIn(data);
   const rooms = data.rooms.filter(isSavedRoom);

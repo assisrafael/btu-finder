@@ -41,6 +41,12 @@ search field, which matches names ignoring capitals and accents. "Share
 report" opens a report of the location on screen, with its totals followed by every room, to print or
 send the same way as a room's.
 
+Settings, opened by the gear, saves a copy of everything kept on the device (locations, rooms,
+language, electricity price and the location last used) to a file, and restores such a file.
+Restoring asks first and replaces what is there, without merging. A file that is damaged, is not from
+this app or is from a version it does not know is refused and changes nothing. The format is in
+`src/backup.storage.ts`.
+
 Everything runs in the browser: there is no server, account or analytics.
 
 ## Run
