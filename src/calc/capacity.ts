@@ -114,7 +114,7 @@ export type CapacityResult<Id extends string> =
     };
 
 /** Half up. The tolerance keeps an exact half from falling short in floating point. */
-const round = (value: number) => Math.floor(value + 0.5 + 1e-7);
+export const round = (value: number) => Math.floor(value + 0.5 + 1e-7);
 
 const fromKcal = (kcal: number) => kcal * 3.9683;
 const fromWatts = (watts: number) => fromKcal(watts / 1.163);
@@ -138,7 +138,7 @@ export function detailedDefaults(
 }
 
 /** Collects the refused answers while reading them. A refused answer reads as a placeholder. */
-function reader() {
+export function reader() {
   const invalid: string[] = [];
 
   function refuse<T>(field: string, placeholder: T): T {
@@ -204,8 +204,8 @@ export function quickCapacity(input: QuickInput): CapacityResult<QuickFactorId> 
   ]);
 }
 
-export function detailedCapacity(input: DetailedInput): CapacityResult<DetailedFactorId> {
-  const read = reader();
+/** The answers of the detailed level with their defaults, which the full level reuses. */
+export function readDetailed(input: DetailedInput, read: ReturnType<typeof reader>) {
   const { area, people, devices, strongSun } = readQuick(input, read);
   const ceilingHeight = read.number('ceilingHeight', input.ceilingHeight, 2, 6, 2.7);
 
@@ -247,6 +247,47 @@ export function detailedCapacity(input: DetailedInput): CapacityResult<DetailedF
   );
   const climate = read.choice('climate', input.climate, CLIMATE, 'hot');
 
+  return {
+    area,
+    people,
+    devices,
+    strongSun,
+    ceilingHeight,
+    roomUse,
+    windows,
+    glass,
+    southWall,
+    otherWall,
+    innerWall,
+    wallType,
+    roof,
+    floorType,
+    activity,
+    lampPower,
+    equipmentPower,
+    climate,
+  };
+}
+
+export function detailedCapacity(input: DetailedInput): CapacityResult<DetailedFactorId> {
+  const read = reader();
+  const {
+    area,
+    people,
+    ceilingHeight,
+    windows,
+    glass,
+    southWall,
+    otherWall,
+    innerWall,
+    wallType,
+    roof,
+    floorType,
+    activity,
+    lampPower,
+    equipmentPower,
+    climate,
+  } = readDetailed(input, read);
   if (read.invalid.length > 0) return { ok: false, invalid: read.invalid };
 
   // Only the orientation that receives the most sun counts.
