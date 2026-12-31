@@ -297,22 +297,28 @@ button {
 
 .cost-table th,
 .cost-table td {
-  padding: 0.375rem 0.25rem;
-  text-align: right;
-}
-
-.cost-table tbody th {
-  padding-left: 0;
-  font-weight: 600;
-  text-align: left;
+  padding: 0 0.25rem;
+  text-align: center;
 }
 
 .cost-table thead th {
+  padding-bottom: 0.375rem;
   font-weight: 800;
 }
 
-.cost-table tbody tr {
+.cost-table tbody {
   border-top: 1px solid var(--card-border);
+}
+
+.cost-table tbody th {
+  padding-top: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cost-table td {
+  padding-bottom: 0.375rem;
+  white-space: nowrap;
 }
 
 .form {

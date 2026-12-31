@@ -16,7 +16,7 @@ const value = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 // The table's rows as text, with the non-breaking space of the currency made plain.
 const figures = () =>
-  [...document.querySelectorAll('.cost-table tbody tr')].map((row) =>
+  [...document.querySelectorAll('.cost-table tbody tr:last-child')].map((row) =>
     [...row.querySelectorAll('td')].map((cell) => cell.textContent!.replaceAll('\u00a0', ' ')),
   );
 
@@ -101,6 +101,23 @@ test('remembers the typed price after reopening, for every room and language', (
   type('Room area (m²)', '30');
   press('Calculate');
   expect(value(/price/)).toBe('0.95');
+});
+
+test('leaving the price with an impossible value keeps the one from before', () => {
+  const first = renderApp();
+  askQ1();
+  const leave = () => fireEvent.change(screen.getByLabelText(/Preço/));
+  type(/Preço/, '0,95');
+  leave();
+  // 5 is possible on the way to 50.
+  type(/Preço/, '5');
+  type(/Preço/, '50');
+  leave();
+  first.unmount();
+
+  renderApp();
+  askQ1();
+  expect(value(/Preço/)).toBe('0,95');
 });
 
 test.each(['abc', '0', '50'])('ignores a stored price of %s', (stored) => {
