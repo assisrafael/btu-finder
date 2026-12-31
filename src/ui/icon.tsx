@@ -5,6 +5,8 @@ const drawings = {
   check: <path d="M5 12l5 5 9-10" />,
   add: <path d="M12 5v14M5 12h14" />,
   save: <path d="M6 3h12v18l-6-4-6 4z" />,
+  download: <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />,
+  upload: <path d="M12 15V4m-5 5 5-5 5 5M5 20h14" />,
   share: (
     <>
       <circle cx="18" cy="5" r="3" />

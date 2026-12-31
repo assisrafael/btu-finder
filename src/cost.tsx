@@ -13,7 +13,7 @@ import { Field } from './ui/field.tsx';
 export const PRICE_KEY = 'btu-finder:price:v1';
 
 // The calculation decides what a possible price is.
-const isPossiblePrice = (price: number) =>
+export const isPossiblePrice = (price: number) =>
   estimateRunningCost(9000, { price }).status === 'estimated';
 
 // Storage may be blocked or full: the app then works and forgets the price.
