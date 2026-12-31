@@ -985,6 +985,11 @@ html:has(.undo-offer) {
     color: HighlightText;
   }
 
+  /* The whole tab is filled, so the theme-coloured pill would hide the icon. */
+  .tab[aria-current='page'] .tab-icon {
+    background: transparent;
+  }
+
   .segment input:checked + span {
     forced-color-adjust: none;
     background: Highlight;
