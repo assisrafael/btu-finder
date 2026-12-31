@@ -1,8 +1,11 @@
 import { render } from 'preact';
 import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
+import { startInstall } from './install.ts';
 import './app.css';
 import { startUpdates } from './update.ts';
+
+startInstall();
 
 render(
   <LanguageProvider>

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
+import { InstallBanner } from './install-banner.tsx';
 import { locationsMessages } from './locations.messages.ts';
 import { LocationDrawer, LocationForm, LocationScreen, SaveLocation } from './locations.tsx';
 import { LocationReport, Report } from './report.tsx';
@@ -364,6 +365,7 @@ export function App() {
         }
       />
       <UpdateNotice />
+      {screen === 'main' && <InstallBanner />}
       {screen === 'main' ? (
         <LocationScreen
           key={location.id}
