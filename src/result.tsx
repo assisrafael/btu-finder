@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Size } from './calc/sizes.ts';
 import { Cost } from './cost.tsx';
+import { Electrical } from './electrical.tsx';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber } from './numbers.ts';
 import { resultMessages } from './result.messages.ts';
@@ -55,7 +56,12 @@ export function Result({ total, size, factors, room, onRoomChange, onBack, onRef
         <p class="result-note">{text.estimate}</p>
       </Card>
       <Why factors={factors} total={total} />
-      {size !== null && <Cost size={size} room={room} onChange={onRoomChange} />}
+      {size !== null && (
+        <>
+          <Cost size={size} room={room} onChange={onRoomChange} />
+          <Electrical size={size} room={room} onChange={onRoomChange} />
+        </>
+      )}
       <Actions>
         {onRefine && <Button onClick={onRefine}>{text.refine}</Button>}
         <Button variant="secondary" onClick={onBack}>

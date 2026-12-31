@@ -1,0 +1,83 @@
+import { fireEvent, render, screen } from '@testing-library/preact';
+import { expect, test } from 'vitest';
+import { App } from './app.tsx';
+import { LanguageProvider } from './i18n.tsx';
+
+const renderApp = () =>
+  render(
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>,
+  );
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.input(screen.getByLabelText(label), { target: { value } });
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+// The voltages are written with a non-breaking space, which a plain name does not match.
+const radio = (name: string) =>
+  screen.getByRole<HTMLInputElement>('radio', {
+    name: new RegExp(`^${name.replace(' ', '\\s')}$`),
+  });
+const choose = (name: string) => fireEvent.click(radio(name));
+const chosen = (name: string) => radio(name).checked;
+const figures = () => [...document.querySelectorAll('.circuit dd')].map((cell) => cell.textContent);
+
+// Example Q1 of docs/CALCULATIONS.md: 12,000 BTU/h.
+function askQ1() {
+  type('Área do ambiente (m²)', '16,9');
+  type(/aparelhos/, '2');
+  press('Calcular');
+}
+
+test('starts at 220 V and follows the chosen voltage, with the warning always shown', () => {
+  renderApp();
+  askQ1();
+  const warning = () => screen.getByText(/^Apenas valores típicos/);
+  expect(chosen('220 V')).toBe(true);
+  expect(figures()).toEqual(['13 A', '2,5 mm²']);
+  expect(warning().closest('details')).toBeNull();
+
+  choose('127 V');
+  expect(figures()).toEqual(['16 A', '2,5 mm²']);
+  expect(warning()).toBeTruthy();
+
+  choose('380 V');
+  expect(figures()).toEqual([]);
+  expect(screen.getByText(/^Não há valor confiável/)).toBeTruthy();
+  expect(warning()).toBeTruthy();
+
+  choose('220 V');
+  expect(figures()).toEqual(['13 A', '2,5 mm²']);
+  expect(screen.queryByText(/^Não há valor confiável/)).toBeNull();
+});
+
+test('speaks English too, and keeps the voltage with the room until cleared', () => {
+  renderApp();
+  askQ1();
+  choose('127 V');
+  choose('English');
+  expect(figures()).toEqual(['16 A', '2.5 mm²']);
+  expect(screen.getByText(/^Typical values only/)).toBeTruthy();
+  choose('380 V');
+  expect(screen.getByText(/^No reliable figure/)).toBeTruthy();
+
+  press('Back');
+  press('Calculate');
+  expect(chosen('380 V')).toBe(true);
+
+  press('Back');
+  press('Clear');
+  type('Room area (m²)', '16.9');
+  press('Calculate');
+  expect(chosen('220 V')).toBe(true);
+});
+
+test('shows no electrical guidance when no size is recommended', () => {
+  renderApp();
+  type('Área do ambiente (m²)', '80');
+  type(/pessoas/, '10');
+  type(/aparelhos/, '5');
+  choose('Sim');
+  press('Calcular');
+  expect(screen.queryByRole('heading', { name: 'Instalação elétrica' })).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Tensão' })).toBeNull();
+});
