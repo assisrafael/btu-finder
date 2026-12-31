@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { estimateRunningCost } from './calc/cost.ts';
 import { locationTotals, type LocationTotals } from './calc/totals.ts';
 import { costMessages } from './cost.messages.ts';
@@ -15,7 +15,7 @@ import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
 import { Icon } from './ui/icon.tsx';
-import { Menu } from './ui/menu.tsx';
+import { Menu, MenuButton, useMenu } from './ui/menu.tsx';
 import { focusTitle } from './ui/top-bar.tsx';
 
 /** What a saved room adds to its location, worked from its answers each time: nothing is stored. */
@@ -106,10 +106,105 @@ type DrawerProps = {
   currentId: string;
   onSelect: (id: string) => void;
   onAdd: (name: string) => void;
+  onRename: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
   onClose: () => void;
 };
 
-/** Every location, to switch between them, and the way to add one. */
+/** Above this many locations, they can be searched. */
+const UNSEARCHED = 5;
+
+/** A text as searched for: without capitals or accents. */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+type LocationMenuProps = {
+  location: NamedLocation;
+  /** Unset for the last location, which stays. */
+  deletable: boolean;
+  onRename: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
+  onClose: () => void;
+};
+
+/** What can be done with a location: a second sheet, over the list. */
+function LocationMenu({ location, deletable, onClose, ...actions }: LocationMenuProps) {
+  const text = useMessages(locationsMessages);
+  const roomsText = useMessages(roomsMessages);
+  const [step, setStep] = useState<'actions' | 'rename' | 'delete'>('actions');
+  const [name, setName] = useState(location.name);
+  const [missing, setMissing] = useState(false);
+  const warningId = useId();
+
+  return (
+    <Menu
+      title={step === 'delete' ? text.deleteTitle(location.name) : location.name}
+      closeLabel={step === 'delete' ? roomsText.cancel : roomsText.close}
+      onClose={onClose}
+      step={step}
+      focusClose={step === 'delete'}
+    >
+      {step === 'actions' && (
+        <>
+          <Button variant="secondary" icon="edit" onClick={() => setStep('rename')}>
+            {roomsText.rename}
+          </Button>
+          {deletable ? (
+            <Button variant="secondary" icon="remove" danger onClick={() => setStep('delete')}>
+              {roomsText.remove}
+            </Button>
+          ) : (
+            <p class="notice">{text.onlyLocation}</p>
+          )}
+        </>
+      )}
+      {step === 'rename' && (
+        <form
+          class="room-item"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (name.trim() === '') {
+              setMissing(true);
+              return;
+            }
+            // An unchanged name is not stored: the first location's still follows the language.
+            if (name.trim() !== location.name) actions.onRename(location.id, name.trim());
+            onClose();
+          }}
+        >
+          <Field
+            label={text.name}
+            value={name}
+            onInput={setName}
+            error={missing && name.trim() === '' ? text.nameMissing : undefined}
+          />
+          <Button type="submit">{roomsText.saveName}</Button>
+        </form>
+      )}
+      {step === 'delete' && (
+        <>
+          <p id={warningId} class="notice">
+            {text.deleteWarning}
+          </p>
+          <Button
+            variant="secondary"
+            icon="remove"
+            danger
+            describedBy={warningId}
+            onClick={() => {
+              onClose();
+              actions.onDelete(location.id);
+            }}
+          >
+            {roomsText.remove}
+          </Button>
+        </>
+      )}
+    </Menu>
+  );
+}
+
+/** Every location, to switch between them, rename or delete them, and the way to add one. */
 export function LocationDrawer({ locations, rooms, currentId, ...actions }: DrawerProps) {
   const { language } = useLanguage();
   const text = useMessages(locationsMessages);
@@ -117,9 +212,27 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [missing, setMissing] = useState(false);
+  const [query, setQuery] = useState('');
+  // The location whose menu was opened last.
+  const [managedId, setManagedId] = useState<string>();
+  const menu = useMenu();
+  const managed = locations.find((location) => location.id === managedId);
+  // Set on deleting a location: its menu button is gone, so the focus goes to the one on screen.
+  const deleted = useRef(false);
+  const list = useRef<HTMLUListElement>(null);
+  const searchable = locations.length > UNSEARCHED;
+  const wanted = searchable ? plain(query.trim()) : '';
+  const found = locations.filter((location) => plain(location.name).includes(wanted));
   const price = loadPrice();
 
-  return (
+  useLayoutEffect(() => {
+    if (!deleted.current) return;
+    deleted.current = false;
+    const current = list.current?.querySelector<HTMLElement>('[aria-current]');
+    (current ?? list.current?.querySelector('button'))?.focus();
+  });
+
+  const drawer = (
     <Menu
       title={adding ? text.add : text.title}
       closeLabel={roomsText.close}
@@ -146,8 +259,17 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
         </form>
       ) : (
         <>
-          <ul class="locations">
-            {locations.map((location) => {
+          {searchable && (
+            <>
+              <Field label={text.search} value={query} onInput={setQuery} />
+              {/* Stays while empty, so that a screen reader announces the message. */}
+              <div class="search-status" role="status">
+                {found.length === 0 && <p class="notice">{text.noMatch}</p>}
+              </div>
+            </>
+          )}
+          <ul ref={list} class="locations">
+            {found.map((location) => {
               const members = rooms
                 .filter((saved) => saved.jobId === location.id)
                 .map((saved) => roomFigures(saved, price));
@@ -158,6 +280,8 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
                     type="button"
                     class="location"
                     aria-current={location.id === currentId ? 'true' : undefined}
+                    // Rather than the search field, which would bring up the keyboard.
+                    data-focus={location.id === currentId || undefined}
                     onClick={() => actions.onSelect(location.id)}
                   >
                     <span class="location-text">
@@ -168,6 +292,14 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
                     </span>
                     {location.id === currentId && <Icon name="check" />}
                   </button>
+                  <MenuButton
+                    buttonRef={location.id === managedId ? menu.button : undefined}
+                    label={`${roomsText.options}: ${location.name}`}
+                    onClick={() => {
+                      setManagedId(location.id);
+                      menu.show();
+                    }}
+                  />
                 </li>
               );
             })}
@@ -178,6 +310,24 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
         </>
       )}
     </Menu>
+  );
+
+  return (
+    <>
+      {drawer}
+      {menu.open && managed && (
+        <LocationMenu
+          location={managed}
+          deletable={locations.length > 1}
+          onRename={actions.onRename}
+          onDelete={(id) => {
+            deleted.current = true;
+            actions.onDelete(id);
+          }}
+          onClose={menu.close}
+        />
+      )}
+    </>
   );
 }
 

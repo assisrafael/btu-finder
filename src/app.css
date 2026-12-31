@@ -831,11 +831,18 @@ html:has(.undo-offer) {
   list-style: none;
 }
 
-.location {
+.locations li {
   display: flex;
   align-items: center;
+  gap: 0.25rem;
+}
+
+.location {
+  display: flex;
+  flex: 1;
+  align-items: center;
   gap: 0.75rem;
-  width: 100%;
+  min-width: 0;
   min-height: 52px;
   padding: 0.5rem 1rem;
   background: transparent;
@@ -865,6 +872,11 @@ html:has(.undo-offer) {
 .location-figures {
   color: var(--secondary);
   font-size: 0.875rem;
+}
+
+/* Read out when nothing matches, so it stays in the page while empty, taking no room. */
+.search-status:empty {
+  margin-bottom: -0.75rem;
 }
 
 /* Read out when the offer appears, so it stays in the page while empty, taking no room. */

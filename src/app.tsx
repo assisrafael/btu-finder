@@ -14,7 +14,9 @@ import {
   loadLocations,
   moveRoom,
   rememberLocation,
+  removeLocation,
   removeRoom,
+  renameLocation,
   restoreRoom,
   updateRoom,
   type RemovedRoom,
@@ -243,6 +245,25 @@ export function App() {
     if (id !== undefined) switchTo(id);
   }
 
+  // A failure closes the list, to show the notice behind it.
+  function renameALocation(id: string, newName: string) {
+    const ok = renameLocation(id, newName);
+    kept(ok);
+    if (!ok) drawer.close();
+  }
+
+  // Also ends a pending offer to undo, which could bring a room back into the deleted location.
+  function deleteLocation(id: string) {
+    const { ok } = removeLocation(id);
+    kept(ok);
+    if (!ok) {
+      drawer.close();
+      return;
+    }
+    if (stored.rooms.some((saved) => saved.id === openId && saved.jobId === id)) clear();
+    if (id === location.id) switchTo(locations.find((other) => other.id !== id)!.id);
+  }
+
   function remove({ id, name, jobId }: SavedRoom) {
     const { ok, removed } = removeRoom(id);
     if (ok && id === openId) clear();
@@ -397,6 +418,8 @@ export function App() {
             drawer.close();
           }}
           onAdd={createLocation}
+          onRename={renameALocation}
+          onDelete={deleteLocation}
           onClose={drawer.close}
         />
       )}
