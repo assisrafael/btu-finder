@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Size } from './calc/sizes.ts';
 import { Cost } from './cost.tsx';
@@ -20,9 +21,20 @@ type Props = {
   onBack: () => void;
   /** Absent when the room is already at the detailed level. */
   onRefine?: (() => void) | undefined;
+  /** Shown after the figures, above the buttons. */
+  children?: ComponentChildren;
 };
 
-export function Result({ total, size, factors, room, onRoomChange, onBack, onRefine }: Props) {
+export function Result({
+  total,
+  size,
+  factors,
+  room,
+  onRoomChange,
+  onBack,
+  onRefine,
+  children,
+}: Props) {
   const { language } = useLanguage();
   const text = useMessages(resultMessages);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -62,6 +74,7 @@ export function Result({ total, size, factors, room, onRoomChange, onBack, onRef
           <Electrical size={size} room={room} onChange={onRoomChange} />
         </>
       )}
+      {children}
       <Actions>
         {onRefine && <Button onClick={onRefine}>{text.refine}</Button>}
         <Button variant="secondary" onClick={onBack}>

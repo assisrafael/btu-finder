@@ -436,6 +436,57 @@ button {
   color: var(--primary);
 }
 
+.list-title,
+.room-name {
+  margin: 0;
+  font-weight: 800;
+}
+
+.list-title {
+  font-size: 1.25rem;
+}
+
+/* Focused by the app, to be read out: it is not a control. */
+.list-title:focus {
+  outline: none;
+}
+
+.list-empty,
+.room-details,
+.room-confirm,
+.notice {
+  margin: 0;
+}
+
+.rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  background: var(--soft);
+  border-radius: var(--radius-input);
+  font-weight: 600;
+}
+
+/* Stays in view wherever the page is scrolled to. */
+.save-failed {
+  position: sticky;
+  bottom: 0.5rem;
+  border: 2px solid var(--error);
+}
+
 /* Read out when the notice appears, so it stays in the page while empty, taking no room. */
 .update-region:empty {
   margin-bottom: -1rem;

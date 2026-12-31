@@ -6,12 +6,14 @@ type Props = {
   /** `submit` sends the form the button is in. */
   type?: 'button' | 'submit';
   onClick?: () => void;
+  /** Read instead of the text, to tell apart buttons with the same one. */
+  label?: string;
   children: ComponentChildren;
 };
 
-export function Button({ variant = 'primary', type = 'button', onClick, children }: Props) {
+export function Button({ variant = 'primary', type = 'button', onClick, label, children }: Props) {
   return (
-    <button type={type} class={`button button-${variant}`} onClick={onClick}>
+    <button type={type} class={`button button-${variant}`} onClick={onClick} aria-label={label}>
       {children}
     </button>
   );

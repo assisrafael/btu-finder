@@ -2,6 +2,7 @@ import { DetailQuestions } from './detail.tsx';
 import { useMessages } from './i18n.tsx';
 import { roomMessages } from './room.messages.ts';
 import type { Room } from './room.ts';
+import { roomsMessages } from './rooms.messages.ts';
 import { Actions, Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
@@ -14,10 +15,12 @@ type Props = {
   invalid: readonly string[];
   onSubmit: () => void;
   onClear: () => void;
+  onList: () => void;
 };
 
-export function RoomForm({ room, onChange, invalid, onSubmit, onClear }: Props) {
+export function RoomForm({ room, onChange, invalid, onSubmit, onClear, onList }: Props) {
   const text = useMessages(roomMessages);
+  const { myRooms } = useMessages(roomsMessages);
 
   function error(field: 'area' | 'people' | 'devices') {
     if (!invalid.includes(field)) return undefined;
@@ -82,6 +85,9 @@ export function RoomForm({ room, onChange, invalid, onSubmit, onClear }: Props) 
         <Button type="submit">{text.calculate}</Button>
         <Button variant="secondary" onClick={onClear}>
           {text.clear}
+        </Button>
+        <Button variant="secondary" onClick={onList}>
+          {myRooms}
         </Button>
       </Actions>
     </form>
