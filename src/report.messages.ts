@@ -4,6 +4,8 @@ export const reportMessages = defineMessages({
   'pt-BR': {
     open: 'Compartilhar ou imprimir',
     title: 'Relatório do ambiente',
+    jobTitle: 'Relatório da obra',
+    totals: 'Totais da obra',
     unnamed: 'Ambiente sem nome',
     date: 'Data',
     level: 'Nível de detalhe',
@@ -18,6 +20,8 @@ export const reportMessages = defineMessages({
   en: {
     open: 'Share or print',
     title: 'Room report',
+    jobTitle: 'Job report',
+    totals: 'Job totals',
     unnamed: 'Unnamed room',
     date: 'Date',
     level: 'Level of detail',

@@ -7,6 +7,7 @@ import { loadPrice } from './cost.tsx';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { jobsMessages } from './jobs.messages.ts';
 import { formatNumber, parseNumber } from './numbers.ts';
+import { reportMessages } from './report.messages.ts';
 import { roomMessages } from './room.messages.ts';
 import { roomResult } from './room.ts';
 import { roomsMessages } from './rooms.messages.ts';
@@ -111,7 +112,7 @@ export function JobList({ jobs, rooms, unreadable, onCreate, onOpen, onBack }: L
 }
 
 /** What a saved room adds to its job, worked from its answers each time: nothing is stored. */
-function figures(saved: SavedRoom, price: number) {
+export function roomFigures(saved: SavedRoom, price: number) {
   const result = roomResult(saved.room, saved.language);
   // Untouched takes the default; an empty or unreadable entry is refused.
   const read = (value: string | undefined) =>
@@ -202,6 +203,7 @@ type ScreenProps = {
   onTakeOut: (roomId: string) => void;
   onRename: (name: string) => void;
   onRemove: () => void;
+  onReport: () => void;
   onBack: () => void;
 };
 
@@ -211,6 +213,7 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
   const text = useMessages(jobsMessages);
   const roomsText = useMessages(roomsMessages);
   const { quick, detailed } = useMessages(roomMessages);
+  const reportText = useMessages(reportMessages);
   const [mode, setMode] = useState<'view' | 'add' | 'rename' | 'remove'>('view');
   const { heading, focus } = useTitle();
   const previous = useRef(mode);
@@ -225,7 +228,7 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
   const price = loadPrice();
   const members = rooms
     .filter((saved) => saved.jobId === job.id)
-    .map((saved) => ({ saved, ...figures(saved, price) }));
+    .map((saved) => ({ saved, ...roomFigures(saved, price) }));
   // A room belongs to at most one job: only those in none are offered.
   const free = rooms.filter((saved) => !jobs.some((other) => other.id === saved.jobId));
 
@@ -287,6 +290,11 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
       {mode === 'view' && (
         <>
           <Button onClick={actions.onNewRoom}>{text.newRoom}</Button>
+          {members.length > 0 && (
+            <Button variant="secondary" onClick={actions.onReport}>
+              {reportText.open}
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => setMode('add')}>
             {text.addSaved}
           </Button>

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
+import { ROOMS_KEY } from './rooms.storage.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -94,4 +95,96 @@ test('offers printing alone where the device cannot share', () => {
   press('Compartilhar ou imprimir');
   expect(screen.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeTruthy();
+});
+
+function saveInJob(name: string) {
+  press('Novo ambiente nesta obra');
+  type('Área do ambiente (m²)', '16,9');
+  type(/aparelhos/, '2');
+  press('Calcular');
+  type('Nome do ambiente', name);
+  press('Salvar');
+  press('Voltar');
+  press('Voltar à obra');
+}
+
+test('reports a job: date, the totals of the screen and each room, in both languages', () => {
+  const share = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { share });
+  render(
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>,
+  );
+  press('Obras');
+  type('Nome da obra', 'Casa');
+  press('Criar obra');
+  expect(screen.queryByRole('button', { name: 'Compartilhar ou imprimir' })).toBeNull();
+  for (const name of ['A', 'B', 'C']) saveInJob(name);
+  press('Compartilhar ou imprimir');
+
+  expect(screen.getByRole('heading', { level: 2, name: 'Casa' })).toBeTruthy();
+  expect(value('Data')).toBeTruthy();
+  expect(value('Ambientes')).toBe('3');
+  expect(value('Capacidade total a comprar')).toBe('36.000 BTU/h');
+  // The totals come first: these are the figures the job screen shows.
+  expect(value('Inverter: Consumo (kWh)')).toBe('174');
+  expect(value('Convencional: Custo')?.replaceAll('\u00a0', ' ')).toBe('R$ 306,93');
+  const rooms = [...document.querySelectorAll('.report-room')];
+  expect(rooms.map((room) => room.querySelector('h3')!.textContent)).toEqual(['A', 'B', 'C']);
+  for (const room of rooms) {
+    expect([...room.querySelectorAll('h4')].map((node) => node.textContent)).toEqual([
+      'Recomendação',
+      'Dados informados',
+      'Por que este número',
+      'Consumo e custo por mês',
+      expect.any(String),
+    ]);
+  }
+
+  press('Compartilhar');
+  const { text } = share.mock.calls[0]![0] as { text: string };
+  expect(text).toContain('Relatório da obra\nCasa');
+  expect(text).toContain('Capacidade total a comprar: 36.000 BTU/h');
+  expect(text).toContain('\n\nC\nNível de detalhe: Rápido');
+
+  choose('English');
+  expect(report()).toContain('Job report');
+  expect(value('Total capacity to buy')).toBe('36,000 BTU/h');
+  expect(value('Room area (m²)')).toBe('16.9');
+
+  press('Back to job');
+  expect(screen.getByRole('button', { name: 'Share or print' })).toBeTruthy();
+});
+
+test('marks a room with incomplete answers, giving it no figures', () => {
+  localStorage.setItem(
+    ROOMS_KEY,
+    JSON.stringify({
+      version: 1,
+      jobs: [{ id: 'j', name: 'Loja' }],
+      rooms: [
+        {
+          id: 'r',
+          name: 'Depósito',
+          jobId: 'j',
+          language: 'pt-BR',
+          room: { level: 'quick', area: '', people: '1', devices: '0', strongSun: false },
+        },
+      ],
+    }),
+  );
+  render(
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>,
+  );
+  press('Obras');
+  press('Abrir Loja');
+  press('Compartilhar ou imprimir');
+
+  const room = document.querySelector('.report-room')!;
+  expect(room.textContent).toContain('Respostas incompletas');
+  expect(room.querySelector('h4')).toBeNull();
+  expect(report()).toContain('Ambientes fora dos totais, por falta de um tamanho a comprar: 1');
 });

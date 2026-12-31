@@ -20,7 +20,8 @@ as PDF with the browser, or to send as text where the device can share.
 
 Saved rooms can be grouped into jobs, one per client or property. A job shows the number of rooms, the
 total capacity to buy and the total monthly use and cost, inverter and conventional apart. A room
-belongs to at most one job, and deleting a job keeps its rooms.
+belongs to at most one job, and deleting a job keeps its rooms. A job also opens one report, with its
+totals followed by every room, to print or send the same way.
 
 Everything runs in the browser: there is no server, account or analytics.
 

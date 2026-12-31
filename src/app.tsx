@@ -4,7 +4,7 @@ import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { jobsMessages } from './jobs.messages.ts';
 import { JobList, JobScreen } from './jobs.tsx';
 import { LanguageSwitch } from './language-switch.tsx';
-import { Report } from './report.tsx';
+import { JobReport, Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
 import { RoomForm } from './room.tsx';
@@ -23,7 +23,7 @@ import { RoomList, SaveRoom } from './rooms.tsx';
 import { Header } from './ui/header.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
-type View = 'list' | 'jobs' | 'job' | 'form' | 'result' | 'report';
+type View = 'list' | 'jobs' | 'job' | 'form' | 'result' | 'report' | 'jobReport';
 /** `jobId` is the job being looked at, or the one the questions were reached from. */
 type Entry = { view: View; jobId?: string | undefined };
 
@@ -180,7 +180,7 @@ export function App() {
           onRename={(id, newName) => kept(updateRoom(id, { name: newName }))}
           onRemove={remove}
         />
-      ) : view === 'jobs' || (view === 'job' && !job) ? (
+      ) : view === 'jobs' || ((view === 'job' || view === 'jobReport') && !job) ? (
         <JobList
           jobs={stored.jobs}
           rooms={stored.rooms}
@@ -201,7 +201,14 @@ export function App() {
           onTakeOut={(id) => kept(updateRoom(id, { jobId: undefined }))}
           onRename={(newName) => kept(renameJob(job.id, newName))}
           onRemove={() => deleteJob(job.id)}
+          onReport={() => show({ view: 'jobReport', jobId: job.id })}
           onBack={() => goBack({ view: 'jobs' })}
+        />
+      ) : view === 'jobReport' && job ? (
+        <JobReport
+          job={job}
+          rooms={stored.rooms}
+          onBack={() => goBack({ view: 'job', jobId: job.id })}
         />
       ) : view === 'result' && result.ok ? (
         <Result
