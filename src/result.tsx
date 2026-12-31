@@ -5,10 +5,9 @@ import { Cost } from './cost.tsx';
 import { Electrical } from './electrical.tsx';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber } from './numbers.ts';
-import { reportMessages } from './report.messages.ts';
 import { resultMessages } from './result.messages.ts';
 import type { FactorId, Room } from './room.ts';
-import { Actions, Button } from './ui/button.tsx';
+import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Why } from './why.tsx';
 
@@ -22,7 +21,7 @@ type Props = {
   onReport: () => void;
   /** Absent when the room is already at the full level. */
   onRefine?: (() => void) | undefined;
-  /** Shown after the figures, above the buttons. */
+  /** The button that saves the room, beside the one that shares it. */
   children?: ComponentChildren;
 };
 
@@ -38,9 +37,7 @@ export function Result({
 }: Props) {
   const { language } = useLanguage();
   const text = useMessages(resultMessages);
-  const reportText = useMessages(reportMessages);
   const heading = useRef<HTMLHeadingElement>(null);
-  const need = `${text.need}: ${formatNumber(total, language)} BTU/h`;
 
   // The form is gone: take a screen reader, and the view, to the answer.
   useLayoutEffect(() => {
@@ -56,19 +53,24 @@ export function Result({
         </h2>
         {size === null ? (
           <>
-            <p class="result-need">{need}</p>
+            <p class="result-need">
+              {text.need}: {formatNumber(total, language)} BTU/h
+            </p>
             <p class="result-note">{text.tooLargeExplanation}</p>
           </>
         ) : (
-          <>
-            <p class="result-size">
-              <strong>{formatNumber(size, language)}</strong> BTU/h
-            </p>
-            <p class="result-need">{need}</p>
-          </>
+          <p class="result-size">
+            <strong>{formatNumber(size, language)}</strong> BTU/h
+          </p>
         )}
         <p class="result-note">{text.estimate}</p>
       </Card>
+      <div class="result-actions">
+        {children}
+        <Button variant="secondary" onClick={onReport}>
+          {text.share}
+        </Button>
+      </div>
       <Why factors={factors} total={total} />
       {size !== null && (
         <>
@@ -76,13 +78,11 @@ export function Result({
           <Electrical size={size} room={room} onChange={onRoomChange} />
         </>
       )}
-      {children}
-      <Actions>
-        {onRefine && <Button onClick={onRefine}>{text.refine}</Button>}
-        <Button variant="secondary" onClick={onReport}>
-          {reportText.open}
+      {onRefine && (
+        <Button variant="secondary" onClick={onRefine}>
+          {text.refine}
         </Button>
-      </Actions>
+      )}
     </>
   );
 }

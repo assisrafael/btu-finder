@@ -7,18 +7,20 @@ The app estimates the size to buy from four questions about a room (the quick le
 [the calculation rules](docs/CALCULATIONS.md)). The same room can be refined with questions about
 windows, walls, roof, floor, use and climate (the detailed level), and then with the city, materials,
 colours and orientation of the walls and roof and the outdoor air taken in (the full level,
-[full thermal load rules](docs/THERMAL_LOAD.md)). The result shows how much each factor adds. The result also compares the estimated monthly electricity use and cost of an inverter
-and a conventional unit; the electricity price typed there is kept on the device. It also suggests a
-typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, or says that there is
-no reliable figure.
+[full thermal load rules](docs/THERMAL_LOAD.md)). The result shows the size to buy first, with
+"Edit" in the top bar to go back to the questions. Its details are in sections that start closed,
+each with a short answer in its header. One shows how much each factor adds. Another compares the
+estimated monthly electricity use and cost of an inverter and a conventional unit; the electricity
+price typed there is kept on the device. The last suggests a typical circuit breaker and wire for the
+recommended size at 127, 220 or 380 V, or says that there is no reliable figure.
 
-A room can be saved under a name from its result. The first screen lists the saved rooms (tabs at the
+A room can be saved under a name from its result, with "Save". The first screen lists the saved rooms (tabs at the
 bottom switch between rooms and jobs). Tapping a room opens it, and changes to an opened room are
 saved as they are made. Its "⋯" menu renames it, adds it to a job or takes it out, and deletes it,
 with an offer to undo that lasts until the next change. Rooms are kept on the device only
 (`localStorage`, format in `src/rooms.storage.ts`).
 
-The result also opens a report of the room, with every answer used and every figure, to print or save
+"Share" on the result opens a report of the room, with every answer used and every figure, to print or save
 as PDF with the browser, or to send as text where the device can share.
 
 Saved rooms can be grouped into jobs, one per client or property. The jobs list has a "New job"

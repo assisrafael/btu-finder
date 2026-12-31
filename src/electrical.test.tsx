@@ -39,7 +39,10 @@ test('starts at 220 V and follows the chosen voltage, with the warning always sh
   const warning = () => screen.getByText(/^Apenas valores típicos/);
   expect(chosen('220 V')).toBe(true);
   expect(figures()).toEqual(['13 A', '2,5 mm²']);
-  expect(warning().closest('details')).toBeNull();
+  // Inside its section, not in one of its own.
+  expect(warning().closest('details')!.querySelector('h2')!.textContent).toBe(
+    'Instalação elétrica',
+  );
 
   choose('127 V');
   expect(figures()).toEqual(['16 A', '2,5 mm²']);
@@ -47,20 +50,21 @@ test('starts at 220 V and follows the chosen voltage, with the warning always sh
 
   choose('380 V');
   expect(figures()).toEqual([]);
-  expect(screen.getByText(/^Não há valor confiável/)).toBeTruthy();
+  expect(screen.getByText(/^Não há valor confiável para/)).toBeTruthy();
   expect(warning()).toBeTruthy();
 
   choose('220 V');
   expect(figures()).toEqual(['13 A', '2,5 mm²']);
-  expect(screen.queryByText(/^Não há valor confiável/)).toBeNull();
+  expect(screen.queryByText(/^Não há valor confiável para/)).toBeNull();
 });
 
 test('speaks English too, and keeps the voltage with the room until cleared', () => {
   renderApp();
   askQ1();
   choose('127 V');
-  type('Nome do ambiente', 'Sala');
   press('Salvar');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar ambiente');
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
@@ -69,7 +73,7 @@ test('speaks English too, and keeps the voltage with the room until cleared', ()
   expect(figures()).toEqual(['16 A', '2.5 mm²']);
   expect(screen.getByText(/^Typical values only/)).toBeTruthy();
   choose('380 V');
-  expect(screen.getByText(/^No reliable figure/)).toBeTruthy();
+  expect(screen.getByText(/^No reliable figure for/)).toBeTruthy();
 
   press('Back');
   press('See the size');

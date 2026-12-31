@@ -51,9 +51,12 @@ test('keeps a name being typed when the report is visited', () => {
   renderApp();
   describeQ1();
   press('Ver o tamanho');
+  press('Salvar');
   type('Nome do ambiente', 'Sala');
-  press('Compartilhar ou imprimir');
+  press('Fechar');
+  press('Compartilhar');
   press('Voltar');
+  press('Salvar');
   expect(value('Nome do ambiente')).toBe('Sala');
 });
 
@@ -61,9 +64,12 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const value = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label).value;
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-// The result's first heading is the answer; the "why" card follows it.
+// The result's first heading is the answer; the sections follow it.
 const answer = () => screen.getAllByRole('heading', { level: 2 })[0]!;
 const card = () => answer().parentElement!.textContent;
+// The header of the "why" section, which holds the calculated need.
+const need = () =>
+  document.querySelector('.disclosure-answer')!.textContent!.replaceAll('\u00a0', ' ');
 
 // Example Q1 of docs/CALCULATIONS.md: 11,940 BTU/h, so 12,000.
 function describeQ1() {
@@ -79,17 +85,19 @@ test('answers a worked example with the size to buy and the need', () => {
   expect(answer().textContent).toBe('Compre este tamanho');
   expect(document.activeElement).toBe(answer());
   expect(card()).toContain('12.000 BTU/h');
-  expect(card()).toContain('Necessidade calculada: 11.940 BTU/h');
+  expect(need()).toBe('Necessidade calculada: 11.940 BTU/h');
   expect(card()).toContain('é uma estimativa');
 
-  type('Nome do ambiente', 'Sala');
   press('Salvar');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar ambiente');
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');
   press('Sala');
   press('See the size');
-  expect(card()).toContain('Buy this size12,000 BTU/hCalculated need: 11,940 BTU/h');
+  expect(card()).toContain('Buy this size12,000 BTU/h');
+  expect(need()).toBe('Calculated need: 11,940 BTU/h');
   expect(card()).toContain('is an estimate');
 });
 
@@ -101,7 +109,7 @@ test('counts strong sun', () => {
   fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
   press('Ver o tamanho');
   expect(card()).toContain('22.000 BTU/h');
-  expect(card()).toContain('18.400 BTU/h');
+  expect(need()).toContain('18.400 BTU/h');
 });
 
 test('going back, by either button, keeps what was typed', () => {
@@ -296,7 +304,7 @@ test('refines a quick result, keeping the answers and using the detailed default
   // Example D1 of docs/CALCULATIONS.md: 8,610 BTU/h, so 9,000.
   type('Área do ambiente (m²)', '12');
   press('Ver o tamanho');
-  press('Refinar com mais detalhes');
+  press('Deixar mais preciso');
 
   expect(value('Área do ambiente (m²)')).toBe('12');
   expect(value(/pessoas/)).toBe('2');
@@ -310,11 +318,11 @@ test('refines a quick result, keeping the answers and using the detailed default
 
   press('Ver o tamanho');
   expect(card()).toContain('9.000 BTU/h');
-  expect(card()).toContain('8.610 BTU/h');
+  expect(need()).toContain('8.610 BTU/h');
   expect(rows().map((row) => row[1])).toEqual([1190, 298, 631, 975, 2381, 619, 785, 487, 461, 783]);
   expect(sum()).toBe(8610);
   // The full level is still to be offered.
-  screen.getByRole('button', { name: 'Refinar com mais detalhes' });
+  screen.getByRole('button', { name: 'Deixar mais preciso' });
 });
 
 test('matches a worked example with every detailed answer, and keeps it across levels', () => {
@@ -340,7 +348,7 @@ test('matches a worked example with every detailed answer, and keeps it across l
 
   const expected = () => {
     expect(card()).toContain('18.000 BTU/h');
-    expect(card()).toContain('13.238 BTU/h');
+    expect(need()).toContain('13.238 BTU/h');
     expect(sum()).toBe(13238);
   };
   expected();
@@ -359,8 +367,9 @@ test('matches a worked example with every detailed answer, and keeps it across l
   press('Voltar');
   type(/Área do ambiente/, '25,0');
   press('Ver o tamanho');
-  type('Nome do ambiente', 'Sala');
   press('Salvar');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar ambiente');
   press('Voltar');
   press('Voltar');
   chooseLanguage('English');

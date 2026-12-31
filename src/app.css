@@ -173,6 +173,21 @@ html:has(.undo-offer) {
   stroke-width: 3.5;
 }
 
+/* A button with words at the far end of the top bar. */
+.top-action {
+  flex: none;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0 -0.75rem 0 auto;
+  padding: 0 0.75rem;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--primary);
+  font-weight: 800;
+  cursor: pointer;
+}
+
 /* The main button or the tabs, fixed at the bottom without covering the end of the page. */
 .bottom-bar {
   position: sticky;
@@ -377,6 +392,70 @@ html:has(.undo-offer) {
   margin-bottom: 0.75rem;
   padding: 0;
   font-weight: 800;
+}
+
+/* Side by side, or one alone on the whole width. */
+.result-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* The whole closed card is the header, so that all of it opens the section. */
+.disclosure {
+  display: block;
+  padding: 0;
+}
+
+.disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-card);
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron, down while closed and up while open. */
+.disclosure summary::after {
+  content: '';
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: solid var(--primary);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.disclosure[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.disclosure-head {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.disclosure .card-title {
+  font-size: 1.125rem;
+}
+
+.disclosure-answer {
+  color: var(--secondary);
+  font-weight: 600;
+}
+
+.disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.25rem 1.25rem 1.25rem;
 }
 
 .factors {

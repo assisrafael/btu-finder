@@ -208,6 +208,11 @@ export function App() {
     goBack({ view: 'form', jobId });
   }
 
+  function edit() {
+    setEntering(true);
+    goBack({ view: 'form', jobId });
+  }
+
   // Empties the form for another room: a saved one is left as it is.
   function clear() {
     setOpenId(undefined);
@@ -276,7 +281,15 @@ export function App() {
         settingsLabel={text.settings}
         onSettings={tab && (() => show({ view: 'settings', from: tab }))}
         action={
-          screen === 'job' && <JobOptions job={job!} onRename={renameAJob} onRemove={deleteJob} />
+          screen === 'job' ? (
+            <JobOptions job={job!} onRename={renameAJob} onRemove={deleteJob} />
+          ) : (
+            screen === 'result' && (
+              <button type="button" class="top-action" onClick={edit}>
+                {text.edit}
+              </button>
+            )
+          )
         }
       />
       <UpdateNotice />

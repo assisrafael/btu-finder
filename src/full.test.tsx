@@ -28,7 +28,7 @@ const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { nam
 const city = () => screen.getByLabelText<HTMLSelectElement>(/Cidade|city/).value;
 const chooseCity = (name: string) =>
   fireEvent.change(screen.getByLabelText(/Cidade|city/), { target: { value: name } });
-const page = () => document.querySelector('main')!.textContent;
+const page = () => document.querySelector('main')!.textContent!.replaceAll('\u00a0', ' ');
 const WALLS = /outras paredes externas\?|other outside walls face/;
 
 // Example F2 of docs/THERMAL_LOAD.md, answered from a saved room up: 23,642 BTU/h, so 24,000.
@@ -39,9 +39,10 @@ function saveF2() {
   type(/aparelhos/, '3');
   choose('Sim');
   press('Ver o tamanho');
-  type('Nome do ambiente', 'Escritório');
   press('Salvar');
-  press('Refinar com mais detalhes');
+  type('Nome do ambiente', 'Escritório');
+  press('Salvar ambiente');
+  press('Deixar mais preciso');
 
   type(/Área da janela/, '1,8');
   pick('Proteção contra o sol', /Interna/);
@@ -57,7 +58,7 @@ function saveF2() {
   pick('Uso do ambiente', 'Escritório');
   pick('Clima local', 'Muito quente');
   press('Ver o tamanho');
-  press('Refinar com mais detalhes');
+  press('Deixar mais preciso');
 }
 
 function finishF2() {
@@ -89,9 +90,9 @@ test('refining shows the earlier answers and matches a worked example of the rul
   expect(page()).toContain('Renovação de ar1.631 BTU/h');
   screen.getByRole('heading', { name: /Custo|Consumo/ });
   screen.getByRole('group', { name: /Tensão/ });
-  expect(screen.queryByRole('button', { name: 'Refinar com mais detalhes' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Deixar mais preciso' })).toBeNull();
 
-  press('Compartilhar ou imprimir');
+  press('Compartilhar');
   for (const row of [
     'Nível de detalheCompleto',
     'Cidade mais próximaTeresina',
@@ -131,11 +132,12 @@ test('keeps the answers only the full level asks', () => {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '12');
   press('Ver o tamanho');
-  type('Nome do ambiente', 'Quarto');
   press('Salvar');
-  press('Refinar com mais detalhes');
+  type('Nome do ambiente', 'Quarto');
+  press('Salvar ambiente');
+  press('Deixar mais preciso');
   press('Ver o tamanho');
-  press('Refinar com mais detalhes');
+  press('Deixar mais preciso');
   chooseCity('Curitiba');
   pick(/De que são feitas/, /Tijolo/);
   pick(/embaixo das telhas/, 'Forro de gesso');

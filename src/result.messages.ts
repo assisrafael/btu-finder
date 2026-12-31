@@ -9,7 +9,8 @@ export const resultMessages = defineMessages({
       'A necessidade está acima do maior aparelho individual que este app cobre. O ambiente precisa de um projeto feito por um profissional qualificado.',
     estimate:
       'Este resultado é uma estimativa. Ele não substitui um cálculo de carga térmica nem um projeto assinado por um profissional qualificado.',
-    refine: 'Refinar com mais detalhes',
+    refine: 'Deixar mais preciso',
+    share: 'Compartilhar',
     why: 'Por que este número',
     factors: {
       area: 'Área do ambiente',
@@ -36,7 +37,8 @@ export const resultMessages = defineMessages({
       'The need is above the largest single unit this app covers. The room needs a design by a qualified professional.',
     estimate:
       'This result is an estimate. It does not replace a thermal load calculation or a design signed by a qualified professional.',
-    refine: 'Refine with more details',
+    refine: 'Make it more precise',
+    share: 'Share',
     why: 'Why this number',
     factors: {
       area: 'Room area',
