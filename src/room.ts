@@ -1,35 +1,122 @@
-import { quickCapacity } from './calc/capacity.ts';
+import {
+  type Activity,
+  type CapacityResult,
+  type Climate,
+  type DetailedFactorId,
+  detailedCapacity,
+  type FloorType,
+  type Glass,
+  type Orientation,
+  type Protection,
+  type QuickFactorId,
+  quickCapacity,
+  type Roof,
+  type RoomUse,
+  type WallType,
+} from './calc/capacity.ts';
 import type { Language } from './i18n.tsx';
 import { parseNumber, translateNumber } from './numbers.ts';
 
-/** The room being described, as typed. Later levels add their answers here. */
+export type Level = 'quick' | 'detailed';
+
+export type FactorId = QuickFactorId | DetailedFactorId;
+
+// As in the calculation, an answer that is `undefined` was left untouched and takes its default.
+export interface RoomWindow {
+  area?: string;
+  orientation?: Orientation;
+  protection?: Protection;
+}
+
+/** The room being described, as typed. Both levels share it, so changing level loses nothing. */
 export interface Room {
+  level: Level;
   area: string;
   people: string;
   devices: string;
   strongSun: boolean;
+
+  // Asked at the detailed level only.
+  ceilingHeight?: string;
+  /** Untouched means one default window; an empty list means no windows. */
+  windows?: readonly RoomWindow[];
+  glass?: Glass;
+  southWall?: string;
+  otherWall?: string;
+  innerWall?: string;
+  wallType?: WallType;
+  roof?: Roof;
+  floorType?: FloorType;
+  activity?: Activity;
+  roomUse?: RoomUse;
+  lampPower?: string;
+  equipmentPower?: string;
+  climate?: Climate;
 }
 
 // The defaults of docs/CALCULATIONS.md 3.1, shown filled in so they can be seen and changed.
-export const NEW_ROOM: Room = { area: '', people: '2', devices: '1', strongSun: false };
+export const NEW_ROOM: Room = {
+  level: 'quick',
+  area: '',
+  people: '2',
+  devices: '1',
+  strongSun: false,
+};
 
-export function quickResult(room: Room, language: Language) {
+export function roomResult(room: Room, language: Language): CapacityResult<FactorId> {
   // An empty or unreadable field is refused: `undefined` would take the default instead.
   const read = (text: string) => parseNumber(text, language) ?? NaN;
-  return quickCapacity({
+  const optional = (text: string | undefined) => (text === undefined ? undefined : read(text));
+  const quick = {
     area: read(room.area),
     people: read(room.people),
     devices: read(room.devices),
     strongSun: room.strongSun,
+  };
+  if (room.level === 'quick') return quickCapacity(quick);
+  return detailedCapacity({
+    ...quick,
+    ceilingHeight: optional(room.ceilingHeight),
+    windows: room.windows?.map((window) => ({ ...window, area: optional(window.area) })),
+    glass: room.glass,
+    southWall: optional(room.southWall),
+    otherWall: optional(room.otherWall),
+    innerWall: optional(room.innerWall),
+    wallType: room.wallType,
+    roof: room.roof,
+    floorType: room.floorType,
+    activity: room.activity,
+    roomUse: room.roomUse,
+    lampPower: optional(room.lampPower),
+    equipmentPower: optional(room.equipmentPower),
+    climate: room.climate,
   });
 }
 
 /** Rewrites what was typed for another language, so it keeps meaning the same numbers. */
 export function translateRoom(room: Room, from: Language, to: Language): Room {
-  return {
+  const translate = (text: string) => translateNumber(text, from, to);
+  const next: Room = {
     ...room,
-    area: translateNumber(room.area, from, to),
-    people: translateNumber(room.people, from, to),
-    devices: translateNumber(room.devices, from, to),
+    area: translate(room.area),
+    people: translate(room.people),
+    devices: translate(room.devices),
   };
+  for (const key of [
+    'ceilingHeight',
+    'southWall',
+    'otherWall',
+    'innerWall',
+    'lampPower',
+    'equipmentPower',
+  ] as const) {
+    const text = room[key];
+    if (text !== undefined) next[key] = translate(text);
+  }
+  if (room.windows) {
+    next.windows = room.windows.map((window) =>
+      window.area === undefined ? window : { ...window, area: translate(window.area) },
+    );
+  }
+  return next;
 }

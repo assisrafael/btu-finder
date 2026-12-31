@@ -3,17 +3,22 @@ import type { Size } from './calc/sizes.ts';
 import { useLanguage, useMessages } from './i18n.tsx';
 import { formatNumber } from './numbers.ts';
 import { resultMessages } from './result.messages.ts';
+import type { FactorId } from './room.ts';
 import { Actions, Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
+import { Why } from './why.tsx';
 
 type Props = {
   total: number;
   /** `null` when the total is above the largest size. */
   size: Size | null;
+  factors: readonly { id: FactorId; btuh: number }[];
   onBack: () => void;
+  /** Absent when the room is already at the detailed level. */
+  onRefine?: (() => void) | undefined;
 };
 
-export function Result({ total, size, onBack }: Props) {
+export function Result({ total, size, factors, onBack, onRefine }: Props) {
   const { language } = useLanguage();
   const text = useMessages(resultMessages);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -46,7 +51,9 @@ export function Result({ total, size, onBack }: Props) {
         )}
         <p class="result-note">{text.estimate}</p>
       </Card>
+      <Why factors={factors} total={total} />
       <Actions>
+        {onRefine && <Button onClick={onRefine}>{text.refine}</Button>}
         <Button variant="secondary" onClick={onBack}>
           {text.back}
         </Button>
