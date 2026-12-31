@@ -5,6 +5,13 @@ import { LanguageProvider } from './i18n.tsx';
 import { ROOMS_KEY } from './rooms.storage.ts';
 import { chooseLanguage } from './test-language.ts';
 
+// "Save" on the questions, giving a name to a room that has none.
+function save() {
+  const name = screen.getByLabelText<HTMLInputElement>(/^(Nome do ambiente|Room name)$/);
+  if (name.value === '') fireEvent.input(name, { target: { value: 'Sem nome' } });
+  fireEvent.click(screen.getByRole('button', { name: /^(Salvar|Save)$/ }));
+}
+
 const renderApp = () =>
   render(
     <LanguageProvider>
@@ -26,10 +33,8 @@ function saveQ1(name = 'Quarto') {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Ver o tamanho');
-  press('Salvar');
   type('Nome do ambiente', name);
-  press('Salvar ambiente');
+  press('Salvar');
 }
 
 test('lists a saved room with area, level and capacity after reopening', () => {
@@ -49,10 +54,9 @@ test('asks for a name before saving', () => {
   renderApp();
   press('Novo ambiente');
   type('Área do ambiente (m²)', '12');
-  press('Ver o tamanho');
   press('Salvar');
-  press('Salvar ambiente');
   expect(screen.getByText('Dê um nome ao ambiente.')).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByLabelText('Nome do ambiente'));
   expect(localStorage.getItem(ROOMS_KEY)).toBeNull();
 });
 
@@ -65,6 +69,7 @@ test('restores every answer and the level, and keeps changes without a copy', ()
   type(/Altura do teto/, '3');
   choose('Muito quente');
   choose('Sim');
+  save();
   first.unmount();
 
   renderApp();
@@ -72,14 +77,14 @@ test('restores every answer and the level, and keeps changes without a copy', ()
   press('Quarto');
   press('Edit');
   expect(checked('Detailed')).toBe(true);
-  expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Detailed' }));
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   expect(value('Room area (m²)')).toBe('16.9');
   expect(value(/devices/)).toBe('2');
   expect(value(/Ceiling height/)).toBe('3');
   expect(checked('Very hot')).toBe(true);
   expect(checked('Yes')).toBe(true);
   type('Room area (m²)', '20.5');
-  press('See the size');
+  save();
   expect(value(/Hours/)).toBe('5');
   expect(checked(/127/)).toBe(true);
 
@@ -91,10 +96,11 @@ test('refines an opened quick room with no retyping', () => {
   renderApp();
   saveQ1();
   press('Voltar');
-  press('Voltar');
   press('Quarto');
   press('Deixar mais preciso');
   expect(value('Área do ambiente (m²)')).toBe('16,9');
+  expect(stored().rooms[0].room.level).toBe('quick');
+  save();
   expect(stored().rooms[0].room.level).toBe('detailed');
 });
 
@@ -102,15 +108,14 @@ test('starting another room leaves the saved one as it was', () => {
   renderApp();
   saveQ1();
   press('Voltar');
-  press('Voltar');
   press('Novo ambiente');
   type('Área do ambiente (m²)', '30');
   press('Voltar');
+  press('Descartar');
   expect(listed()).toEqual(['16,9 m² · 12.000 BTU/h']);
 });
 
 const backToList = () => {
-  press('Voltar');
   press('Voltar');
 };
 const menu = (name: string) => press(`Opções: ${name}`);
@@ -226,6 +231,8 @@ test('keeps the undo offer on other screens, until the next change', () => {
   expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
   press('Editar');
   type('Área do ambiente (m²)', '20');
+  expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
+  save();
   expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
 });
 

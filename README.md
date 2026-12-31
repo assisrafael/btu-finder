@@ -7,18 +7,23 @@ The app estimates the size to buy from four questions about a room (the quick le
 [the calculation rules](docs/CALCULATIONS.md)). The same room can be refined with questions about
 windows, walls, roof, floor, use and climate (the detailed level), and then with the city, materials,
 colours and orientation of the walls and roof and the outdoor air taken in (the full level,
-[full thermal load rules](docs/THERMAL_LOAD.md)). The result shows the size to buy first, with
-"Edit" in the top bar to go back to the questions. Its details are in sections that start closed,
-each with a short answer in its header. One shows how much each factor adds. Another compares the
-estimated monthly electricity use and cost of an inverter and a conventional unit; the electricity
-price typed there is kept on the device. The last suggests a typical circuit breaker and wire for the
-recommended size at 127, 220 or 380 V, or says that there is no reliable figure.
+[full thermal load rules](docs/THERMAL_LOAD.md)).
 
-A room can be saved under a name from its result, with "Save". The first screen lists the saved rooms (tabs at the
-bottom switch between rooms and jobs). Tapping a room opens its result (or its questions, while answers
-are missing or refused), with "Edit" to change the answers; changes to an opened room are saved as
-they are made. Its "⋯" menu renames it, adds it to a job or takes it out, and deletes it,
-with an offer to undo that lasts until the next change. Rooms are kept on the device only
+A room is created on one screen: its name, the level of detail and the questions. The estimated size
+stays at the bottom, updating as answers change, or says which answers are still needed. "Save" keeps
+the room and opens its result, which shows the size to buy first. The result's details are in
+sections that start closed, each with a short answer in its header. One shows how much each factor
+adds. Another compares the estimated monthly electricity use and cost of an inverter and a
+conventional unit; the electricity price typed there is kept on the device. The last suggests a
+typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, or says that there is
+no reliable figure.
+
+The first screen lists the saved rooms (tabs at the bottom switch between rooms and jobs). Tapping a
+room opens its result (or its questions, while answers are missing or refused). "Edit" opens the
+questions again, to change the name and the answers; they are kept when "Save" is tapped, and leaving
+with unsaved changes asks whether to discard them. Hours, days and voltage changed on the result are
+saved as they are changed. A room's "⋯" menu renames it, adds it to a job or takes it out, and
+deletes it, with an offer to undo that lasts until the next change. Rooms are kept on the device only
 (`localStorage`, format in `src/rooms.storage.ts`).
 
 "Share" on the result opens a report of the room, with every answer used and every figure, to print or save

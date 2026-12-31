@@ -5,6 +5,13 @@ import { LanguageProvider } from './i18n.tsx';
 import { ROOMS_KEY } from './rooms.storage.ts';
 import { chooseLanguage } from './test-language.ts';
 
+// "Save" on the questions, giving a name to a room that has none.
+function save() {
+  const name = screen.getByLabelText<HTMLInputElement>(/^(Nome do ambiente|Room name)$/);
+  if (name.value === '') fireEvent.input(name, { target: { value: 'Sem nome' } });
+  fireEvent.click(screen.getByRole('button', { name: /^(Salvar|Save)$/ }));
+}
+
 const renderApp = () =>
   render(
     <LanguageProvider>
@@ -38,10 +45,8 @@ function saveF2() {
   type(/pessoas/, '3');
   type(/aparelhos/, '3');
   choose('Sim');
-  press('Ver o tamanho');
-  press('Salvar');
   type('Nome do ambiente', 'Escritório');
-  press('Salvar ambiente');
+  press('Salvar');
   press('Deixar mais preciso');
 
   type(/Área da janela/, '1,8');
@@ -57,14 +62,14 @@ function saveF2() {
   pick('O que há abaixo do ambiente?', 'O solo');
   pick('Uso do ambiente', 'Escritório');
   pick('Clima local', 'Muito quente');
-  press('Ver o tamanho');
+  save();
   press('Deixar mais preciso');
 }
 
 function finishF2() {
   mark('Noroeste');
   pick('Cor das paredes externas', 'Escura');
-  press('Ver o tamanho');
+  save();
 }
 
 test('refining shows the earlier answers and matches a worked example of the rules', () => {
@@ -124,7 +129,7 @@ test('keeps every answer on reopening and on going to a simpler level, in both l
   expect(city()).toBe('Teresina');
   expect(checked(WALLS)).toEqual(['West', 'Northwest']);
   expect(checked('Outside wall colour')).toEqual(['Dark']);
-  press('See the size');
+  save();
   expect(page()).toContain('Calculated need: 23,642 BTU/h');
 });
 
@@ -132,18 +137,17 @@ test('keeps the answers only the full level asks', () => {
   const first = renderApp();
   press('Novo ambiente');
   type('Área do ambiente (m²)', '12');
-  press('Ver o tamanho');
-  press('Salvar');
   type('Nome do ambiente', 'Quarto');
-  press('Salvar ambiente');
+  press('Salvar');
   press('Deixar mais preciso');
-  press('Ver o tamanho');
+  save();
   press('Deixar mais preciso');
   chooseCity('Curitiba');
   pick(/De que são feitas/, /Tijolo/);
   pick(/embaixo das telhas/, 'Forro de gesso');
   pick(/Cor do telhado/, 'Clara');
   pick(/aberto com frequência/, 'Sim');
+  save();
   first.unmount();
 
   renderApp();
@@ -162,7 +166,7 @@ test('asks for one to three wall directions', () => {
   type('Área do ambiente (m²)', '12');
   choose('Completo');
   mark('Sudeste');
-  press('Ver o tamanho');
+  save();
   expect(screen.getByText('Marque de 1 a 3 direções.')).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Norte' }));
 });

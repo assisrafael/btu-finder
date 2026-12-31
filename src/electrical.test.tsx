@@ -4,6 +4,13 @@ import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { chooseLanguage } from './test-language.ts';
 
+// "Save" on the questions, giving a name to a room that has none.
+function save() {
+  const name = screen.getByLabelText<HTMLInputElement>(/^(Nome do ambiente|Room name)$/);
+  if (name.value === '') fireEvent.input(name, { target: { value: 'Sem nome' } });
+  fireEvent.click(screen.getByRole('button', { name: /^(Salvar|Save)$/ }));
+}
+
 // The app opens on the saved rooms: go on to the questions.
 const renderApp = () => {
   const view = render(
@@ -30,7 +37,7 @@ const figures = () => [...document.querySelectorAll('.circuit dd')].map((cell) =
 function askQ1() {
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Ver o tamanho');
+  save();
 }
 
 test('starts at 220 V and follows the chosen voltage, with the warning always shown', () => {
@@ -62,26 +69,22 @@ test('speaks English too, and keeps the voltage with the room until cleared', ()
   renderApp();
   askQ1();
   choose('127 V');
-  press('Salvar');
-  type('Nome do ambiente', 'Sala');
-  press('Salvar ambiente');
-  press('Voltar');
   press('Voltar');
   chooseLanguage('English');
-  press('Sala');
+  press('Sem nome');
   expect(figures()).toEqual(['16 A', '2.5 mm²']);
   expect(screen.getByText(/^Typical values only/)).toBeTruthy();
   choose('380 V');
   expect(screen.getByText(/^No reliable figure for/)).toBeTruthy();
 
   press('Edit');
-  press('See the size');
+  save();
   expect(chosen('380 V')).toBe(true);
 
   press('Back');
   press('New room');
   type('Room area (m²)', '16.9');
-  press('See the size');
+  save();
   expect(chosen('220 V')).toBe(true);
 });
 
@@ -91,7 +94,7 @@ test('shows no electrical guidance when no size is recommended', () => {
   type(/pessoas/, '10');
   type(/aparelhos/, '5');
   choose('Sim');
-  press('Ver o tamanho');
+  save();
   expect(screen.queryByRole('heading', { name: 'Instalação elétrica' })).toBeNull();
   expect(screen.queryByRole('group', { name: 'Tensão' })).toBeNull();
 });

@@ -5,6 +5,13 @@ import { PRICE_KEY } from './cost.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { chooseLanguage } from './test-language.ts';
 
+// "Save" on the questions, giving a name to a room that has none.
+function save() {
+  const name = screen.getByLabelText<HTMLInputElement>(/^(Nome do ambiente|Room name)$/);
+  if (name.value === '') fireEvent.input(name, { target: { value: 'Sem nome' } });
+  fireEvent.click(screen.getByRole('button', { name: /^(Salvar|Save)$/ }));
+}
+
 // The app opens on the saved rooms: go on to the questions.
 const renderApp = () => {
   const view = render(
@@ -29,7 +36,7 @@ const figures = () =>
 function askQ1() {
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Ver o tamanho');
+  save();
 }
 
 test('shows the worked example C1 for both kinds, as estimates in both languages', () => {
@@ -49,11 +56,10 @@ test('shows the worked example C1 for both kinds, as estimates in both languages
   expect(screen.getByText(/Estes valores são estimativas/)).toBeTruthy();
 
   press('Voltar');
-  press('Voltar');
   chooseLanguage('English');
   press('New room');
   type('Room area (m²)', '30');
-  press('See the size');
+  save();
   expect(screen.getByText(/These figures are estimates/)).toBeTruthy();
 });
 
@@ -85,12 +91,11 @@ test('keeps the hours and days with the room, and clearing restores them', () =>
   askQ1();
   type(/Horas/, '6');
   type(/Dias/, '20');
-  press('Voltar');
-  press('Ver o tamanho');
+  press('Editar');
+  save();
   expect(value(/Horas/)).toBe('6');
   expect(value(/Dias/)).toBe('20');
 
-  press('Voltar');
   press('Voltar');
   press('Novo ambiente');
   askQ1();
@@ -105,13 +110,12 @@ test('remembers the typed price after reopening, for every room and language', (
   // Not a possible price: the last possible one stays remembered.
   type(/Preço/, '0,955');
   press('Voltar');
-  press('Voltar');
   chooseLanguage('English');
   first.unmount();
 
   renderApp();
   type('Room area (m²)', '30');
-  press('See the size');
+  save();
   expect(value(/price/)).toBe('0.95');
 });
 
@@ -139,7 +143,7 @@ test.each(['abc', '0', '50'])('ignores a stored price of %s', (stored) => {
   expect(value(/Preço/)).toBe('1');
 });
 
-test('works when the device refuses storage', () => {
+test('shows no result to a room the device refuses to keep', () => {
   const refuse = () => {
     throw new Error('refused');
   };
@@ -147,8 +151,8 @@ test('works when the device refuses storage', () => {
   vi.spyOn(localStorage, 'setItem').mockImplementation(refuse);
   renderApp();
   askQ1();
-  type(/Preço/, '2');
-  expect(figures()[1]).toEqual(['R$ 116,42', 'R$ 204,62']);
+  expect(screen.getByRole('alert').textContent).toMatch(/Não foi possível salvar/);
+  expect(value('Área do ambiente (m²)')).toBe('16,9');
   vi.restoreAllMocks();
 });
 
@@ -158,6 +162,6 @@ test('shows no cost when no size is recommended', () => {
   type(/pessoas/, '10');
   type(/aparelhos/, '5');
   fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
-  press('Ver o tamanho');
+  save();
   expect(screen.queryByRole('heading', { name: 'Consumo e custo por mês' })).toBeNull();
 });
