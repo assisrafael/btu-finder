@@ -1,6 +1,8 @@
+import type { ComponentChildren } from 'preact';
+
 type Props<Id extends string> = {
   label: string;
-  tabs: readonly { id: Id; name: string }[];
+  tabs: readonly { id: Id; name: string; icon: ComponentChildren }[];
   current: Id;
   onSelect: (id: Id) => void;
 };
@@ -9,7 +11,7 @@ type Props<Id extends string> = {
 export function Tabs<Id extends string>({ label, tabs, current, onSelect }: Props<Id>) {
   return (
     <nav class="tabs" aria-label={label}>
-      {tabs.map(({ id, name }) => (
+      {tabs.map(({ id, name, icon }) => (
         <button
           key={id}
           type="button"
@@ -17,6 +19,11 @@ export function Tabs<Id extends string>({ label, tabs, current, onSelect }: Prop
           aria-current={id === current ? 'page' : undefined}
           onClick={() => onSelect(id)}
         >
+          <span class="tab-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              {icon}
+            </svg>
+          </span>
           {name}
         </button>
       ))}

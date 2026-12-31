@@ -39,6 +39,19 @@ type View = TabView | 'job' | 'form' | 'result' | 'report' | 'jobReport' | 'sett
  */
 type Entry = { view: View; jobId?: string | undefined; from?: TabView | undefined };
 
+const floorPlan = (
+  <>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M12 3v7M12 14v7M12 14h9M3 12h4" />
+  </>
+);
+const buildings = (
+  <>
+    <path d="M2 11l6-5 6 5M4 10v10h8V10" />
+    <path d="M12 7l4-3 6 5M20 8v12h-6" />
+  </>
+);
+
 // Each screen but the rooms list has a history entry, so the device's back button returns from it.
 const currentEntry = (): Entry => (history.state as Entry | null) ?? { view: 'list' };
 
@@ -388,8 +401,8 @@ export function App() {
             <Tabs
               label={text.sections}
               tabs={[
-                { id: 'list', name: roomsText.title },
-                { id: 'jobs', name: jobsText.title },
+                { id: 'list', name: roomsText.title, icon: floorPlan },
+                { id: 'jobs', name: jobsText.title, icon: buildings },
               ]}
               current={tab}
               onSelect={selectTab}
