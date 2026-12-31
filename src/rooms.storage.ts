@@ -7,7 +7,9 @@ import type { Room } from './room.ts';
 // The version is inside the value, as `{ version, rooms, jobs }`. A later format raises it and reads
 // this one. A field or an entry that this version does not know is written back as it was found.
 // `jobs` and a room's `jobId` were added without raising it: rooms saved before have neither.
+// A location is stored as a job, and a room's location as its `jobId`.
 export const ROOMS_KEY = 'btu-finder:rooms';
+export const LOCATION_KEY = 'btu-finder:location';
 const VERSION = 1;
 
 /** A room as kept on the device: what was answered, never what was calculated from it. */
@@ -25,6 +27,13 @@ export interface SavedRoom {
 export interface SavedJob {
   id: string;
   name: string;
+}
+
+/** Where rooms are kept. Every room is in exactly one, named by the room's `jobId`. */
+export interface Location {
+  id: string;
+  /** Absent for the first location until it is renamed: the screen names it in its language. */
+  name?: string | undefined;
 }
 
 type Data = Record<string, unknown>;
@@ -261,4 +270,184 @@ export function restoreJob({ id, entry, index, roomIds }: RemovedJob): boolean {
           ),
         },
   );
+}
+
+// The first location, or `home-2` and so on where an entry that cannot be read has its id.
+const HOME_ID = 'home';
+const isHomeId = (id: string) => /^home(-\d+)?$/.test(id);
+
+/**
+ * Turns jobs into locations: adds the first location when there is none, or when a room is in no
+ * job, and puts those rooms in it. Changes nothing the second time. A `jobs` value that is not a
+ * list, an entry that cannot be read and a room's link to such a job are left as they are.
+ */
+function toLocations(data: Stored): Stored {
+  const entries = data.jobs ?? [];
+  if (!Array.isArray(entries)) return data;
+  const jobs = entries.filter(isSavedJob);
+  const readable = new Set<unknown>(jobs.map((job) => job.id));
+  const taken = new Set<unknown>(entries.map((entry) => (isData(entry) ? entry.id : undefined)));
+  const homeless = (room: unknown) => isSavedRoom(room) && !readable.has(room.jobId);
+  if (jobs.length > 0 && !data.rooms.some(homeless)) return data;
+
+  let homeId = jobs.find((job) => isHomeId(job.id))?.id;
+  const added = homeId === undefined;
+  if (homeId === undefined) {
+    homeId = HOME_ID;
+    for (let n = 2; taken.has(homeId); n++) homeId = `${HOME_ID}-${n}`;
+  }
+  return {
+    ...data,
+    // An empty name is one not given yet.
+    jobs: added ? [{ id: homeId, name: '' }, ...entries] : entries,
+    rooms: data.rooms.map((room) =>
+      isSavedRoom(room) && homeless(room) && !taken.has(room.jobId)
+        ? { ...room, jobId: homeId }
+        : room,
+    ),
+  };
+}
+
+/** The readable locations of converted data, and which of them a room is shown in. */
+function locationsIn(data: Stored) {
+  const entries = data.jobs ?? [];
+  const jobs = Array.isArray(entries) ? entries.filter(isSavedJob) : [];
+  // With a `jobs` value that is not a list there is still one location, which holds every room.
+  const locations: Location[] = jobs.length
+    ? jobs.map(({ id, name }) => ({ id, name: name === '' ? undefined : name }))
+    : [{ id: HOME_ID }];
+  const ids = new Set<unknown>(locations.map((location) => location.id));
+  const home = locations.find((location) => isHomeId(location.id)) ?? locations[0]!;
+  const locationOf = (room: SavedRoom) => (ids.has(room.jobId) ? room.jobId! : home.id);
+  return { locations, locationOf };
+}
+
+function loadLastLocation(): string | undefined {
+  try {
+    return localStorage.getItem(LOCATION_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Remembers the location last used. */
+export function rememberLocation(id: string) {
+  try {
+    localStorage.setItem(LOCATION_KEY, id);
+  } catch {
+    // Not remembered.
+  }
+}
+
+/**
+ * The locations, at least one, and the rooms that can be read, each with the `jobId` of its
+ * location. Stores nothing: the conversion is kept by the first change to a location.
+ */
+export function loadLocations(): {
+  locations: Location[];
+  rooms: SavedRoom[];
+  lastLocationId: string;
+  unreadable: boolean;
+  locationsUnreadable: boolean;
+} {
+  const stored = read();
+  const data = toLocations(stored ?? { rooms: [] });
+  const { locations, locationOf } = locationsIn(data);
+  const rooms = data.rooms.filter(isSavedRoom);
+  const entries = data.jobs ?? [];
+  const last = loadLastLocation();
+  return {
+    locations,
+    rooms: rooms.map((room) => ({ ...room, jobId: locationOf(room) })),
+    lastLocationId: locations.some((location) => location.id === last) ? last! : locations[0]!.id,
+    unreadable: !stored || rooms.length < data.rooms.length,
+    locationsUnreadable: !stored || !Array.isArray(entries) || !entries.every(isSavedJob),
+  };
+}
+
+type Converted = Stored & { jobs: unknown[] };
+
+/** Converts what is stored and changes its locations, in one write. */
+function writeLocations(change: (data: Converted) => Stored | undefined): boolean {
+  return writeJobs((_, data) => change(toLocations(data) as Converted));
+}
+
+const findLocation = (jobs: unknown[], id: string) =>
+  jobs.findIndex((entry) => isSavedJob(entry) && entry.id === id);
+
+/** Returns the new location's id, or `undefined` when it has no name or could not be saved. */
+export function addLocation(name: string): string | undefined {
+  if (name.trim() === '') return undefined;
+  const id = newId();
+  const ok = writeLocations((data) => ({ ...data, jobs: [...data.jobs, { id, name }] }));
+  return ok ? id : undefined;
+}
+
+/** Fails for an empty name, and for a location that is no longer stored. */
+export function renameLocation(id: string, name: string): boolean {
+  if (name.trim() === '') return false;
+  return writeLocations((data) => {
+    const index = findLocation(data.jobs, id);
+    if (index < 0) return undefined;
+    const jobs = data.jobs.with(index, { ...(data.jobs[index] as Data), name });
+    return { ...data, jobs };
+  });
+}
+
+/** Fails for a room or a location that is no longer stored. */
+export function moveRoom(roomId: string, locationId: string): boolean {
+  return writeLocations((data) => {
+    const index = data.rooms.findIndex((entry) => isSavedRoom(entry) && entry.id === roomId);
+    if (index < 0 || findLocation(data.jobs, locationId) < 0) return undefined;
+    const rooms = data.rooms.with(index, { ...(data.rooms[index] as Data), jobId: locationId });
+    return { ...data, rooms };
+  });
+}
+
+/** A deleted location and its rooms, as they were stored, and where. */
+export interface RemovedLocation extends RemovedRoom {
+  rooms: { entry: unknown; index: number }[];
+}
+
+/**
+ * Deletes the location and its rooms. Fails for the last one. `removed` is absent when there was
+ * no such location left to delete.
+ */
+export function removeLocation(id: string): { ok: boolean; removed?: RemovedLocation } {
+  let removed: RemovedLocation | undefined;
+  const ok = writeLocations((data) => {
+    const index = findLocation(data.jobs, id);
+    if (index < 0) return data;
+    if (data.jobs.filter(isSavedJob).length === 1) return undefined;
+    const { locationOf } = locationsIn(data);
+    const inIt = (entry: unknown) => isSavedRoom(entry) && locationOf(entry) === id;
+    removed = {
+      id,
+      entry: data.jobs[index],
+      index,
+      rooms: data.rooms.flatMap((entry, at) => (inIt(entry) ? [{ entry, index: at }] : [])),
+    };
+    return {
+      ...data,
+      jobs: data.jobs.toSpliced(index, 1),
+      rooms: data.rooms.filter((entry) => !inIt(entry)),
+    };
+  });
+  return ok && removed ? { ok, removed } : { ok };
+}
+
+/** Puts a deleted location and its rooms back in their places, those that are not there already. */
+export function restoreLocation({ id, entry, index, rooms }: RemovedLocation): boolean {
+  return writeLocations((data) => {
+    const restored = [...data.rooms];
+    for (const room of rooms) {
+      const { id: roomId } = room.entry as SavedRoom;
+      if (!restored.some((other) => isData(other) && other.id === roomId)) {
+        restored.splice(room.index, 0, room.entry);
+      }
+    }
+    const there = data.jobs.some((other) => isData(other) && other.id === id);
+    const jobs = there ? data.jobs : data.jobs.toSpliced(index, 0, entry);
+    return { ...data, jobs, rooms: restored };
+  });
 }
