@@ -64,7 +64,7 @@ export function NewJob({ draft, onDraft, onCreate }: NewJobProps) {
 
   return (
     <>
-      <Button buttonRef={menu.button} onClick={menu.show}>
+      <Button icon="add" buttonRef={menu.button} onClick={menu.show}>
         {text.newJob}
       </Button>
       {menu.open && (
@@ -135,11 +135,13 @@ function JobMenu({ job, onRename, onRemove, onClose }: JobMenuProps) {
         />
       ) : (
         <>
-          <Button variant="secondary" onClick={() => setRenaming(true)}>
+          <Button variant="secondary" icon="edit" onClick={() => setRenaming(true)}>
             {text.rename}
           </Button>
           <Button
             variant="secondary"
+            icon="remove"
+            danger
             onClick={() => {
               onClose();
               onRemove(job);
@@ -298,12 +300,14 @@ export function AddRoom({ jobs, rooms, onNewRoom, onAdd }: AddRoomProps) {
 
   return (
     <>
-      <Button buttonRef={menu.button} onClick={menu.show}>
+      <Button icon="add" buttonRef={menu.button} onClick={menu.show}>
         {text.addRoom}
       </Button>
       {menu.open && (
         <Menu title={text.addRoom} closeLabel={roomsText.close} onClose={menu.close}>
-          <Button onClick={onNewRoom}>{text.newRoom}</Button>
+          <Button icon="add" onClick={onNewRoom}>
+            {text.newRoom}
+          </Button>
           {free.length === 0 && <p class="list-empty">{text.noneToAdd}</p>}
           {free.map((saved) => (
             <Button
@@ -399,7 +403,7 @@ export function JobScreen({ job, jobs, rooms, ...actions }: ScreenProps) {
         </ul>
       )}
       {members.length > 0 && (
-        <Button variant="secondary" onClick={actions.onReport}>
+        <Button variant="secondary" icon="share" onClick={actions.onReport}>
           {reportText.open}
         </Button>
       )}

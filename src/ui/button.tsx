@@ -1,8 +1,13 @@
 import type { ComponentChildren, Ref } from 'preact';
+import { Icon, type IconName } from './icon.tsx';
 
 type Props = {
   /** `primary` is the screen's main action (filled); `secondary` is outlined. */
   variant?: 'primary' | 'secondary';
+  /** Drawn before the text. */
+  icon?: IconName;
+  /** Set on an action that deletes, shown in the error colour. */
+  danger?: boolean;
   /** `submit` sends the form the button is in. */
   type?: 'button' | 'submit';
   onClick?: () => void;
@@ -18,6 +23,8 @@ type Props = {
 
 export function Button({
   variant = 'primary',
+  icon,
+  danger,
   type = 'button',
   onClick,
   label,
@@ -30,12 +37,13 @@ export function Button({
     <button
       ref={buttonRef}
       type={type}
-      class={`button button-${variant}`}
+      class={`button button-${variant}${danger ? ' button-danger' : ''}`}
       onClick={onClick}
       aria-label={label}
       form={form}
       aria-describedby={describedBy}
     >
+      {icon && <Icon name={icon} />}
       {children}
     </button>
   );

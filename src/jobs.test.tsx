@@ -222,3 +222,32 @@ test('opens a job saved before this change with its rooms and totals', () => {
   expect(summary()).toEqual(['1', '12.000 BTU/h']);
   expect(names()).toEqual(['Antigo']);
 });
+
+test('draws an icon beside each action, without changing its name', () => {
+  renderApp();
+  const drawn = (name: string) =>
+    screen.getByRole('button', { name }).querySelector('svg[aria-hidden="true"]') !== null;
+  createJob();
+  expect(drawn('Adicionar ambiente')).toBe(true);
+  press('Adicionar ambiente');
+  expect(drawn('Novo ambiente')).toBe(true);
+  saveQ1('A', 'Novo ambiente');
+  expect(drawn('Editar')).toBe(true);
+  expect(drawn('Compartilhar')).toBe(true);
+  press('Voltar');
+  press('Voltar');
+  expect(drawn('Compartilhar ou imprimir')).toBe(true);
+  menu('A');
+  for (const name of ['Renomear', 'Tirar da obra', 'Apagar']) expect(drawn(name)).toBe(true);
+  press('Tirar da obra');
+  menu('Casa');
+  expect(drawn('Renomear obra')).toBe(true);
+  expect(drawn('Apagar obra')).toBe(true);
+  press('Fechar');
+  press('Voltar');
+  expect(drawn('Nova obra')).toBe(true);
+  press('Ambientes');
+  expect(drawn('Novo ambiente')).toBe(true);
+  menu('A');
+  expect(drawn('Adicionar a uma obra')).toBe(true);
+});
