@@ -15,8 +15,9 @@ price typed there is kept on the device. The last suggests a typical circuit bre
 recommended size at 127, 220 or 380 V, or says that there is no reliable figure.
 
 A room can be saved under a name from its result, with "Save". The first screen lists the saved rooms (tabs at the
-bottom switch between rooms and jobs). Tapping a room opens it, and changes to an opened room are
-saved as they are made. Its "⋯" menu renames it, adds it to a job or takes it out, and deletes it,
+bottom switch between rooms and jobs). Tapping a room opens its result (or its questions, while answers
+are missing or refused), with "Edit" to change the answers; changes to an opened room are saved as
+they are made. Its "⋯" menu renames it, adds it to a job or takes it out, and deletes it,
 with an offer to undo that lasts until the next change. Rooms are kept on the device only
 (`localStorage`, format in `src/rooms.storage.ts`).
 

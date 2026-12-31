@@ -201,7 +201,6 @@ test.each(languages)('reports a full-load room on its own in $language', (expect
   chosen(expected.language);
   openJob(['C', full]);
   press('C');
-  press(/^(Ver o tamanho|See the size)$/);
   press(/^(Compartilhar|Share)$/);
 
   expect(rows(section(expected.headings.inputs))).toEqual(expected.inputs);

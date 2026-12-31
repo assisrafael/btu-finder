@@ -70,6 +70,7 @@ test('restores every answer and the level, and keeps changes without a copy', ()
   renderApp();
   chooseLanguage('English');
   press('Quarto');
+  press('Edit');
   expect(checked('Detailed')).toBe(true);
   expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Detailed' }));
   expect(value('Room area (m²)')).toBe('16.9');
@@ -92,7 +93,6 @@ test('refines an opened quick room with no retyping', () => {
   press('Voltar');
   press('Voltar');
   press('Quarto');
-  press('Ver o tamanho');
   press('Deixar mais preciso');
   expect(value('Área do ambiente (m²)')).toBe('16,9');
   expect(stored().rooms[0].room.level).toBe('detailed');
@@ -224,6 +224,7 @@ test('keeps the undo offer on other screens, until the next change', () => {
   press('Ambientes');
   press('B');
   expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
+  press('Editar');
   type('Área do ambiente (m²)', '20');
   expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
 });

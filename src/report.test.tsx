@@ -62,7 +62,6 @@ test('lists the defaults used at the detailed level, in the chosen language', ()
   press('Voltar');
   chooseLanguage('English');
   press('Sala');
-  press('See the size');
   press('Share');
 
   expect(value('Level of detail')).toBe('Detailed');
