@@ -2,11 +2,9 @@ import { defineMessages } from './i18n.tsx';
 
 export const roomsMessages = defineMessages({
   'pt-BR': {
-    title: 'Meus ambientes',
+    title: 'Ambientes',
     empty: 'Nenhum ambiente salvo neste aparelho.',
     newRoom: 'Novo ambiente',
-    myRooms: 'Meus ambientes',
-    jobs: 'Obras',
     open: 'Abrir',
     rename: 'Renomear',
     remove: 'Apagar',
@@ -25,11 +23,9 @@ export const roomsMessages = defineMessages({
     saveFailed: 'Não foi possível salvar. A alteração não foi guardada neste aparelho.',
   },
   en: {
-    title: 'My rooms',
+    title: 'Rooms',
     empty: 'No room saved on this device.',
     newRoom: 'New room',
-    myRooms: 'My rooms',
-    jobs: 'Jobs',
     open: 'Open',
     rename: 'Rename',
     remove: 'Delete',

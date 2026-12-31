@@ -12,31 +12,21 @@ import { roomMessages } from './room.messages.ts';
 import { roomResult } from './room.ts';
 import { roomsMessages } from './rooms.messages.ts';
 import type { SavedJob, SavedRoom } from './rooms.storage.ts';
-import { Actions, Button } from './ui/button.tsx';
+import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
-
-/** The screen's heading, focused on arrival to take a screen reader and the view to it. */
-function useTitle() {
-  const heading = useRef<HTMLHeadingElement>(null);
-  const focus = () => {
-    heading.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  };
-  useLayoutEffect(focus, []);
-  return { heading, focus };
-}
+import { focusTitle } from './ui/top-bar.tsx';
 
 type NameFormProps = {
-  initial?: string;
+  name: string;
+  onName: (name: string) => void;
   submit: string;
   onSave: (name: string) => void;
   children?: ComponentChildren;
 };
 
-function NameForm({ initial = '', submit, onSave, children }: NameFormProps) {
+function NameForm({ name, onName, submit, onSave, children }: NameFormProps) {
   const text = useMessages(jobsMessages);
-  const [name, setName] = useState(initial);
   const [missing, setMissing] = useState(false);
   return (
     <form
@@ -51,7 +41,7 @@ function NameForm({ initial = '', submit, onSave, children }: NameFormProps) {
       <Field
         label={text.name}
         value={name}
-        onInput={setName}
+        onInput={onName}
         error={missing && name.trim() === '' ? text.nameMissing : undefined}
       />
       <Button type="submit">{submit}</Button>
@@ -64,22 +54,20 @@ type ListProps = {
   jobs: readonly SavedJob[];
   rooms: readonly SavedRoom[];
   unreadable: boolean;
+  /** The name being typed for a new job, kept by the app while other screens are visited. */
+  draft: string;
+  onDraft: (name: string) => void;
   onCreate: (name: string) => void;
   onOpen: (id: string) => void;
-  onBack: () => void;
 };
 
 /** The jobs saved on this device. */
-export function JobList({ jobs, rooms, unreadable, onCreate, onOpen, onBack }: ListProps) {
+export function JobList({ jobs, rooms, unreadable, draft, onDraft, ...actions }: ListProps) {
   const text = useMessages(jobsMessages);
-  const { myRooms } = useMessages(roomsMessages);
-  const { heading } = useTitle();
+  useLayoutEffect(focusTitle, []);
 
   return (
     <>
-      <h2 ref={heading} tabIndex={-1} class="list-title">
-        {text.title}
-      </h2>
       {unreadable && <p class="notice">{text.unreadable}</p>}
       {jobs.length === 0 && !unreadable && <p class="list-empty">{text.empty}</p>}
       {jobs.length > 0 && (
@@ -91,7 +79,7 @@ export function JobList({ jobs, rooms, unreadable, onCreate, onOpen, onBack }: L
                 <p class="room-details">
                   {text.rooms}: {rooms.filter((saved) => saved.jobId === job.id).length}
                 </p>
-                <Button label={`${text.open} ${job.name}`} onClick={() => onOpen(job.id)}>
+                <Button label={`${text.open} ${job.name}`} onClick={() => actions.onOpen(job.id)}>
                   {text.open}
                 </Button>
               </Card>
@@ -100,13 +88,8 @@ export function JobList({ jobs, rooms, unreadable, onCreate, onOpen, onBack }: L
         </ul>
       )}
       <Card>
-        <NameForm submit={text.create} onSave={onCreate} />
+        <NameForm name={draft} onName={onDraft} submit={text.create} onSave={actions.onCreate} />
       </Card>
-      <Actions>
-        <Button variant="secondary" onClick={onBack}>
-          {myRooms}
-        </Button>
-      </Actions>
     </>
   );
 }
@@ -204,25 +187,26 @@ type ScreenProps = {
   onRename: (name: string) => void;
   onRemove: () => void;
   onReport: () => void;
-  onBack: () => void;
 };
 
 /** One job: its totals and its rooms. */
-export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps) {
+export function JobScreen({ job, jobs, rooms, ...actions }: ScreenProps) {
   const { language } = useLanguage();
   const text = useMessages(jobsMessages);
   const roomsText = useMessages(roomsMessages);
   const roomText = useMessages(roomMessages);
   const reportText = useMessages(reportMessages);
   const [mode, setMode] = useState<'view' | 'add' | 'rename' | 'remove'>('view');
-  const { heading, focus } = useTitle();
+  const [newName, setNewName] = useState(job.name);
   const previous = useRef(mode);
+
+  useLayoutEffect(focusTitle, []);
 
   // The button pressed is gone: go back to the top.
   useLayoutEffect(() => {
     if (previous.current === mode) return;
     previous.current = mode;
-    if (mode === 'view') focus();
+    if (mode === 'view') focusTitle();
   }, [mode]);
 
   const price = loadPrice();
@@ -234,9 +218,6 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
 
   return (
     <>
-      <h2 ref={heading} tabIndex={-1} class="list-title">
-        {job.name}
-      </h2>
       <Summary count={members.length} totals={jobTotals(members)} />
       {members.length === 0 && <p class="list-empty">{text.noRooms}</p>}
       {members.length > 0 && (
@@ -276,7 +257,7 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
                     label={`${text.takeOut}: ${saved.name}`}
                     onClick={() => {
                       actions.onTakeOut(saved.id);
-                      focus();
+                      focusTitle();
                     }}
                   >
                     {text.takeOut}
@@ -298,7 +279,13 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
           <Button variant="secondary" onClick={() => setMode('add')}>
             {text.addSaved}
           </Button>
-          <Button variant="secondary" onClick={() => setMode('rename')}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setNewName(job.name);
+              setMode('rename');
+            }}
+          >
             {text.rename}
           </Button>
           <Button variant="secondary" onClick={() => setMode('remove')}>
@@ -315,7 +302,7 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
               variant="secondary"
               onClick={() => {
                 actions.onAdd(saved.id);
-                focus();
+                focusTitle();
               }}
             >
               {`${text.add} ${saved.name}`}
@@ -327,7 +314,8 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
       {mode === 'rename' && (
         <Card>
           <NameForm
-            initial={job.name}
+            name={newName}
+            onName={setNewName}
             submit={text.saveName}
             onSave={(name) => {
               actions.onRename(name);
@@ -349,11 +337,6 @@ export function JobScreen({ job, jobs, rooms, onBack, ...actions }: ScreenProps)
           </Button>
         </Card>
       )}
-      <Actions>
-        <Button variant="secondary" onClick={onBack}>
-          {text.title}
-        </Button>
-      </Actions>
     </>
   );
 }

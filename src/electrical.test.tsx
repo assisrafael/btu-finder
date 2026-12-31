@@ -29,7 +29,7 @@ const figures = () => [...document.querySelectorAll('.circuit dd')].map((cell) =
 function askQ1() {
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Calcular');
+  press('Ver o tamanho');
 }
 
 test('starts at 220 V and follows the chosen voltage, with the warning always shown', () => {
@@ -65,13 +65,14 @@ test('speaks English too, and keeps the voltage with the room until cleared', ()
   expect(screen.getByText(/^No reliable figure/)).toBeTruthy();
 
   press('Back');
-  press('Calculate');
+  press('See the size');
   expect(chosen('380 V')).toBe(true);
 
   press('Back');
-  press('Clear');
+  press('Back');
+  press('New room');
   type('Room area (m²)', '16.9');
-  press('Calculate');
+  press('See the size');
   expect(chosen('220 V')).toBe(true);
 });
 
@@ -81,7 +82,7 @@ test('shows no electrical guidance when no size is recommended', () => {
   type(/pessoas/, '10');
   type(/aparelhos/, '5');
   choose('Sim');
-  press('Calcular');
+  press('Ver o tamanho');
   expect(screen.queryByRole('heading', { name: 'Instalação elétrica' })).toBeNull();
   expect(screen.queryByRole('group', { name: 'Tensão' })).toBeNull();
 });

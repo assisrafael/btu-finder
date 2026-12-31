@@ -86,8 +86,7 @@ export const roomMessages = defineMessages({
       veryHot: 'Muito quente',
     },
     numberMissing: 'Informe um número.',
-    calculate: 'Calcular',
-    clear: 'Limpar',
+    calculate: 'Ver o tamanho',
   },
   en: {
     area: 'Room area (m²)',
@@ -174,7 +173,6 @@ export const roomMessages = defineMessages({
       veryHot: 'Very hot',
     },
     numberMissing: 'Enter a number.',
-    calculate: 'Calculate',
-    clear: 'Clear',
+    calculate: 'See the size',
   },
 });

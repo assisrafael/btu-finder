@@ -19,7 +19,6 @@ type Props = {
   factors: readonly { id: FactorId; btuh: number }[];
   room: Room;
   onRoomChange: (room: Room) => void;
-  onBack: () => void;
   onReport: () => void;
   /** Absent when the room is already at the full level. */
   onRefine?: (() => void) | undefined;
@@ -33,7 +32,6 @@ export function Result({
   factors,
   room,
   onRoomChange,
-  onBack,
   onReport,
   onRefine,
   children,
@@ -83,9 +81,6 @@ export function Result({
         {onRefine && <Button onClick={onRefine}>{text.refine}</Button>}
         <Button variant="secondary" onClick={onReport}>
           {reportText.open}
-        </Button>
-        <Button variant="secondary" onClick={onBack}>
-          {text.back}
         </Button>
       </Actions>
     </>

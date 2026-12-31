@@ -12,7 +12,8 @@ and a conventional unit; the electricity price typed there is kept on the device
 typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, or says that there is
 no reliable figure.
 
-A room can be saved under a name from its result. The first screen lists the saved rooms, which can be
+A room can be saved under a name from its result. The first screen lists the saved rooms (tabs at the
+bottom switch between rooms and jobs), which can be
 opened, renamed and deleted; changes to an opened room are saved as they are made. Rooms are kept on
 the device only (`localStorage`, format in `src/rooms.storage.ts`).
 

@@ -29,7 +29,7 @@ function askQ1() {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Calcular');
+  press('Ver o tamanho');
 }
 
 test('reports a saved room with its answers, figures, warning and estimate note', () => {
@@ -53,7 +53,7 @@ test('reports a saved room with its answers, figures, warning and estimate note'
 test('lists the defaults used at the detailed level, in the chosen language', () => {
   askQ1();
   press('Refinar com mais detalhes');
-  press('Calcular');
+  press('Ver o tamanho');
   press('Compartilhar ou imprimir');
   choose('English');
 
@@ -101,11 +101,11 @@ function saveInJob(name: string) {
   press('Novo ambiente nesta obra');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Calcular');
+  press('Ver o tamanho');
   type('Nome do ambiente', name);
   press('Salvar');
   press('Voltar');
-  press('Voltar à obra');
+  press('Voltar');
 }
 
 test('reports a job: date, the totals of the screen and each room, in both languages', () => {
@@ -153,7 +153,7 @@ test('reports a job: date, the totals of the screen and each room, in both langu
   expect(value('Total capacity to buy')).toBe('36,000 BTU/h');
   expect(value('Room area (m²)')).toBe('16.9');
 
-  press('Back to job');
+  press('Back');
   expect(screen.getByRole('button', { name: 'Share or print' })).toBeTruthy();
 });
 
