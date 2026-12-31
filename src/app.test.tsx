@@ -27,6 +27,10 @@ test('opens on the rooms, with a tab for each list and no arrow', () => {
   expect(title()).toBe('Ambientes');
   expect(tab('Ambientes')!.getAttribute('aria-current')).toBe('page');
   expect(tab('Voltar')).toBeNull();
+  // The icons are decorative: each tab is still named by its label alone.
+  for (const name of ['Ambientes', 'Obras']) {
+    expect(tab(name)!.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+  }
 
   const { length } = history;
   press('Obras');

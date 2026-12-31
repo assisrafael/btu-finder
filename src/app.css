@@ -213,20 +213,41 @@ html:has(.undo-offer) {
 }
 
 .tab {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
   min-height: 48px;
+  padding: 0.25rem;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-input);
   color: var(--secondary);
-  font-weight: 800;
   cursor: pointer;
 }
 
+.tab-icon {
+  display: flex;
+  padding: 0.25rem 1.25rem;
+  border-radius: var(--radius-pill);
+}
+
+.tab-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .tab[aria-current='page'] {
-  background: var(--soft);
   color: var(--text);
-  box-shadow: inset 0 -3px var(--primary);
+  font-weight: 800;
+}
+
+.tab[aria-current='page'] .tab-icon {
+  background: var(--soft);
 }
 
 .kicker {
@@ -962,6 +983,11 @@ html:has(.undo-offer) {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  /* The whole tab is filled, so the theme-coloured pill would hide the icon. */
+  .tab[aria-current='page'] .tab-icon {
+    background: transparent;
   }
 
   .segment input:checked + span {
