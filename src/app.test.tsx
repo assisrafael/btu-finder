@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { LANGUAGE_KEY, LanguageProvider } from './i18n.tsx';
+import { chooseLanguage } from './test-language.ts';
 
 // The app opens on the saved rooms: go on to the questions.
 const renderApp = () => {
@@ -81,7 +82,13 @@ test('answers a worked example with the size to buy and the need', () => {
   expect(card()).toContain('Necessidade calculada: 11.940 BTU/h');
   expect(card()).toContain('é uma estimativa');
 
-  fireEvent.click(screen.getByRole('radio', { name: 'English' }));
+  type('Nome do ambiente', 'Sala');
+  press('Salvar');
+  press('Voltar');
+  press('Voltar');
+  chooseLanguage('English');
+  press('Open Sala');
+  press('See the size');
   expect(card()).toContain('Buy this size12,000 BTU/hCalculated need: 11,940 BTU/h');
   expect(card()).toContain('is an estimate');
 });
@@ -133,7 +140,12 @@ test('explains empty and invalid fields next to them, in both languages', () => 
 
   type(/Área/, '16,95');
   expect(explanation(/Área/)).toBe('Use um número de 2 a 200, com no máximo uma casa decimal.');
-  fireEvent.click(screen.getByRole('radio', { name: 'English' }));
+
+  cleanup();
+  localStorage.setItem(LANGUAGE_KEY, 'en');
+  renderApp();
+  type(/area/, '16.95');
+  press('See the size');
   expect(explanation(/area/)).toBe('Use a number from 2 to 200, with at most one decimal.');
   type(/area/, '16.9');
   expect(screen.getByLabelText(/area/).getAttribute('aria-invalid')).toBeNull();
@@ -163,23 +175,72 @@ test('a new room starts from the defaults', () => {
   expect(value(/aparelhos/)).toBe('1');
 });
 
-test('a first visit is in Portuguese', () => {
+test.each([
+  ['en-US', 'en', 'Rooms'],
+  ['pt-BR', 'pt-BR', 'Ambientes'],
+  ['pt-PT', 'pt-BR', 'Ambientes'],
+  ['es-ES', 'pt-BR', 'Ambientes'],
+])('with no earlier choice, a phone set to %s opens in %s', (phone, language, heading) => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue(phone);
+  render(
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>,
+  );
+  expect(title()).toBe(heading);
+  expect(document.documentElement.lang).toBe(language);
+  // Following the phone is not a choice: nothing is saved.
+  expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
+});
+
+test('a language already chosen is kept, whatever the phone is set to', () => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
+  localStorage.setItem(LANGUAGE_KEY, 'pt-BR');
   renderApp();
-  expect(document.documentElement.lang).toBe('pt-BR');
-  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Português' }).checked).toBe(true);
+  expect(title()).toBe('Novo ambiente');
+});
+
+test('the gear on the rooms and on the jobs opens Settings, which alone has the choice', () => {
+  render(
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>,
+  );
+  for (const list of ['Ambientes', 'Obras']) {
+    press(list);
+    expect(screen.queryByRole('radio')).toBeNull();
+    press('Ajustes');
+    expect(title()).toBe('Ajustes');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    expect(tab('Ajustes')).toBeNull();
+    expect(tab('Obras')).toBeNull();
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    press('Voltar');
+    expect(title()).toBe(list);
+  }
+  press('Ambientes');
+  press('Novo ambiente');
+  expect(tab('Ajustes')).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'English' })).toBeNull();
 });
 
 test('switching to English changes all text at once and stays after reopening', () => {
   const first = renderApp();
-  type('Área do ambiente (m²)', '2,5');
+  press('Voltar');
+  press('Ajustes');
   fireEvent.click(screen.getByRole('radio', { name: 'English' }));
 
   expect(document.documentElement.lang).toBe('en');
-  expect(screen.getByLabelText<HTMLInputElement>('Room area (m²)').value).toBe('2.5');
+  expect(title()).toBe('Settings');
+  screen.getByRole('group', { name: 'Language' });
+  press('Back');
+  expect(title()).toBe('Rooms');
+  press('New room');
+  screen.getByLabelText('Room area (m²)');
   for (const name of ['See the size', 'Back']) screen.getByRole('button', { name });
-  for (const name of ['Language', 'Does strong sun reach the room, typically in the afternoon?']) {
-    screen.getByRole('group', { name });
-  }
+  screen.getByRole('group', {
+    name: 'Does strong sun reach the room, typically in the afternoon?',
+  });
   for (const name of ['No', 'Yes']) screen.getByRole('radio', { name });
 
   first.unmount();
@@ -191,13 +252,16 @@ test('works, without remembering, when the device refuses storage', () => {
   const refuse = () => {
     throw new Error('refused');
   };
-  vi.spyOn(localStorage, 'getItem').mockImplementation(refuse);
-  vi.spyOn(localStorage, 'setItem').mockImplementation(refuse);
+  // Replaced whole: a spy on a method of happy-dom's storage outlives its restoring.
+  const storage = { getItem: vi.fn(refuse), setItem: vi.fn(refuse) };
+  vi.stubGlobal('localStorage', storage);
   renderApp();
-  fireEvent.click(screen.getByRole('radio', { name: 'English' }));
+  press('Voltar');
+  chooseLanguage('English');
+  press('New room');
   expect(screen.getByLabelText('Room area (m²)')).toBeTruthy();
-  expect(localStorage.getItem).toHaveBeenCalledWith(LANGUAGE_KEY);
-  vi.restoreAllMocks();
+  expect(storage.getItem).toHaveBeenCalledWith(LANGUAGE_KEY);
+  vi.unstubAllGlobals();
 });
 
 // The "why" card's rows, as [label, BTU/h].
@@ -292,7 +356,16 @@ test('matches a worked example with every detailed answer, and keeps it across l
   expected();
 
   // Another language reads the same numbers.
-  choose('English');
+  press('Voltar');
+  type(/Área do ambiente/, '25,0');
+  press('Ver o tamanho');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar');
+  press('Voltar');
+  press('Voltar');
+  chooseLanguage('English');
+  press('Open Sala');
+  press('See the size');
   expect(sum()).toBe(13238);
 });
 

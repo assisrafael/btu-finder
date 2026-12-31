@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { ROOMS_KEY } from './rooms.storage.ts';
+import { chooseLanguage } from './test-language.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -11,7 +12,6 @@ afterEach(() => {
 const type = (label: string | RegExp, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
 const report = () => document.querySelector('.report')!.textContent;
 const value = (label: string | RegExp) =>
   [...document.querySelectorAll('.report-rows div')].find((row) => {
@@ -54,8 +54,14 @@ test('lists the defaults used at the detailed level, in the chosen language', ()
   askQ1();
   press('Refinar com mais detalhes');
   press('Ver o tamanho');
-  press('Compartilhar ou imprimir');
-  choose('English');
+  type('Nome do ambiente', 'Sala');
+  press('Salvar');
+  press('Voltar');
+  press('Voltar');
+  chooseLanguage('English');
+  press('Open Sala');
+  press('See the size');
+  press('Share or print');
 
   expect(value('Level of detail')).toBe('Detailed');
   expect(value('Ceiling height (m)')).toBe('2.7');
@@ -148,7 +154,11 @@ test('reports a job: date, the totals of the screen and each room, in both langu
   expect(text).toContain('Capacidade total a comprar: 36.000 BTU/h');
   expect(text).toContain('\n\nC\nNível de detalhe: Rápido');
 
-  choose('English');
+  press('Voltar');
+  press('Voltar');
+  chooseLanguage('English');
+  press('Open Casa');
+  press('Share or print');
   expect(report()).toContain('Job report');
   expect(value('Total capacity to buy')).toBe('36,000 BTU/h');
   expect(value('Room area (m²)')).toBe('16.9');

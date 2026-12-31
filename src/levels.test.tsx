@@ -1,12 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/preact';
 import { expect, test } from 'vitest';
 import { App } from './app.tsx';
-import { LanguageProvider } from './i18n.tsx';
+import { LANGUAGE_KEY, LanguageProvider } from './i18n.tsx';
 import type { Room } from './room.ts';
 import { ROOMS_KEY } from './rooms.storage.ts';
 
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const clean = (text: string | null) => text!.replaceAll('\u00a0', ' ');
 const texts = (selector: string, root: ParentNode = document) =>
   [...root.querySelectorAll(selector)].map((node) => clean(node.textContent));
@@ -62,9 +61,13 @@ function openJob(...list: [name: string, room: Room][]) {
       <App />
     </LanguageProvider>,
   );
-  press('Obras');
-  press('Abrir Casa');
+  press(/^(Obras|Jobs)$/);
+  press(/^(Abrir|Open) Casa$/);
 }
+
+/** As on a device where the language was chosen before. The rooms were typed in Portuguese. */
+const chosen = (language: string) =>
+  localStorage.setItem(LANGUAGE_KEY, language === 'English' ? 'en' : 'pt-BR');
 
 const languages = [
   {
@@ -170,8 +173,8 @@ const languages = [
 ];
 
 test.each(languages)('shows a job mixing all three levels in $language', (expected) => {
+  chosen(expected.language);
   openJob(['A', quick], ['B', detailed], ['C', full]);
-  choose(expected.language);
 
   const [first, second, third] = expected.levels;
   expect(texts('.job-room .room-details')).toEqual([
@@ -195,11 +198,11 @@ test.each(languages)('shows a job mixing all three levels in $language', (expect
 });
 
 test.each(languages)('reports a full-load room on its own in $language', (expected) => {
+  chosen(expected.language);
   openJob(['C', full]);
-  press('Abrir C');
-  press('Ver o tamanho');
-  press('Compartilhar ou imprimir');
-  choose(expected.language);
+  press(/^(Abrir|Open) C$/);
+  press(/^(Ver o tamanho|See the size)$/);
+  press(expected.open);
 
   expect(rows(section(expected.headings.inputs))).toEqual(expected.inputs);
   expect(rows(section(expected.headings.why)).map(([label]) => label)).toEqual(expected.factors);
@@ -209,8 +212,8 @@ test.each([
   ['Português', 'O que há embaixo das telhas?', 'Forro de gesso'],
   ['English', 'What is under the tiles?', 'Plaster ceiling'],
 ])('lists what is under the tiles of a roof in %s', (language, label, answer) => {
+  chosen(language);
   openJob(['C', { ...full, roof: 'uninsulatedRoof', underRoof: 'plaster' }]);
-  choose(language);
   press(language === 'English' ? 'Share or print' : 'Compartilhar ou imprimir');
   expect(rows(document.querySelector('.report-room')!)).toContainEqual([label, answer]);
 });

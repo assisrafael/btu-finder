@@ -61,7 +61,9 @@ in `public/icons/`: the PNG files are rendered from the SVG files next to them.
 
 ## Languages
 
-The app is in Portuguese (Brazil) until English is chosen; the choice is kept on the device. Each
+The app is in Portuguese (Brazil) or English. On first open it follows the phone's preferred
+language, with Portuguese for any language other than those two. The language is changed in Settings,
+opened by the gear on the rooms and jobs lists, and that choice is kept on the device. Each
 screen's texts go in its own `*.messages.ts` file, declared with `defineMessages` (`src/i18n.tsx`):
 a text missing in either language fails the type check. Read and write numbers with
 `src/numbers.ts`, which follows the language.

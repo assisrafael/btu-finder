@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { ROOMS_KEY } from './rooms.storage.ts';
+import { chooseLanguage } from './test-language.ts';
 
 const renderApp = () =>
   render(
@@ -39,7 +40,7 @@ test('lists a saved room with area, level and capacity after reopening', () => {
   expect(screen.getByRole('heading', { name: 'Quarto' })).toBeTruthy();
   expect(listed()).toEqual(['16,9 m² · Rápido · 12.000 BTU/h']);
 
-  choose('English');
+  chooseLanguage('English');
   expect(listed()).toEqual(['16.9 m² · Quick · 12,000 BTU/h']);
 });
 
@@ -65,7 +66,7 @@ test('restores every answer and the level, and keeps changes without a copy', ()
   first.unmount();
 
   renderApp();
-  choose('English');
+  chooseLanguage('English');
   press('Open Quarto');
   expect(checked('Detailed')).toBe(true);
   expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Detailed' }));

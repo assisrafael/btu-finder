@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { App } from './app.tsx';
 import { PRICE_KEY } from './cost.tsx';
 import { LanguageProvider } from './i18n.tsx';
+import { chooseLanguage } from './test-language.ts';
 
 // The app opens on the saved rooms: go on to the questions.
 const renderApp = () => {
@@ -47,7 +48,12 @@ test('shows the worked example C1 for both kinds, as estimates in both languages
   ]);
   expect(screen.getByText(/Estes valores são estimativas/)).toBeTruthy();
 
-  fireEvent.click(screen.getByRole('radio', { name: 'English' }));
+  press('Voltar');
+  press('Voltar');
+  chooseLanguage('English');
+  press('New room');
+  type('Room area (m²)', '30');
+  press('See the size');
   expect(screen.getByText(/These figures are estimates/)).toBeTruthy();
 });
 
@@ -98,8 +104,9 @@ test('remembers the typed price after reopening, for every room and language', (
   type(/Preço/, '0,95');
   // Not a possible price: the last possible one stays remembered.
   type(/Preço/, '0,955');
-  fireEvent.click(screen.getByRole('radio', { name: 'English' }));
-  expect(value(/price/)).toBe('0.955');
+  press('Voltar');
+  press('Voltar');
+  chooseLanguage('English');
   first.unmount();
 
   renderApp();
