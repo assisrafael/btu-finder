@@ -101,6 +101,10 @@ html {
   scroll-padding: 5rem 0 10rem;
 }
 
+html:has(.estimate) {
+  scroll-padding-bottom: 16rem;
+}
+
 html:has(.undo-offer) {
   scroll-padding-bottom: 16rem;
 }
@@ -617,6 +621,31 @@ html:has(.undo-offer) {
   flex: 1;
   flex-direction: column;
   gap: 1rem;
+}
+
+/* The size so far, with the main button under it. */
+.estimate {
+  text-align: center;
+}
+
+.estimate p {
+  margin: 0;
+}
+
+.estimate-size strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.estimate-needed,
+.estimate-title {
+  font-weight: 800;
+}
+
+.estimate-note {
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .result-title {

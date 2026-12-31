@@ -4,6 +4,13 @@ import { App } from './app.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { ROOMS_KEY } from './rooms.storage.ts';
 
+// "Save" on the questions, giving a name to a room that has none.
+function save() {
+  const name = screen.getByLabelText<HTMLInputElement>(/^(Nome do ambiente|Room name)$/);
+  if (name.value === '') fireEvent.input(name, { target: { value: 'Sem nome' } });
+  fireEvent.click(screen.getByRole('button', { name: /^(Salvar|Save)$/ }));
+}
+
 const renderApp = () =>
   render(
     <LanguageProvider>
@@ -39,16 +46,13 @@ function saveQ1(name: string, button: string) {
   press(button);
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Ver o tamanho');
-  press('Salvar');
   type('Nome do ambiente', name);
-  press('Salvar ambiente');
+  press('Salvar');
 }
 
 const addRoomToJob = (name: string) => {
   press('Adicionar ambiente');
   saveQ1(name, 'Novo ambiente');
-  press('Voltar');
   press('Voltar');
 };
 
@@ -64,7 +68,7 @@ test('totals three rooms, follows a change and persists after reopening', () => 
   press('A');
   press('Editar');
   type('Área do ambiente (m²)', '30');
-  press('Ver o tamanho');
+  save();
   press('Voltar');
   expect(summary()).toEqual(['3', '46.000 BTU/h']);
 
@@ -84,7 +88,6 @@ const names = () => text('.room-name');
 
 function jobWithSavedRoom() {
   saveQ1('Quarto', 'Novo ambiente');
-  press('Voltar');
   press('Voltar');
   createJob();
   addSaved('Quarto');
@@ -236,7 +239,6 @@ test('draws an icon beside each action, without changing its name', () => {
   saveQ1('A', 'Novo ambiente');
   expect(drawn('Editar')).toBe(true);
   expect(drawn('Compartilhar')).toBe(true);
-  press('Voltar');
   press('Voltar');
   expect(drawn('Compartilhar ou imprimir')).toBe(true);
   menu('A');

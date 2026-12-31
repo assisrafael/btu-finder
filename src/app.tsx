@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
 import { jobsMessages } from './jobs.messages.ts';
@@ -6,7 +6,7 @@ import { AddRoom, JobList, JobOptions, JobScreen, NewJob } from './jobs.tsx';
 import { JobReport, Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
-import { RoomForm, SeeSize } from './room.tsx';
+import { Estimate, RoomForm, SaveRoom } from './room.tsx';
 import { roomsMessages } from './rooms.messages.ts';
 import {
   addJob,
@@ -23,10 +23,11 @@ import {
   type SavedJob,
   type SavedRoom,
 } from './rooms.storage.ts';
-import { RoomList, SaveRoom } from './rooms.tsx';
+import { RoomList } from './rooms.tsx';
 import { Settings } from './settings.tsx';
 import { Button } from './ui/button.tsx';
 import { Icon } from './ui/icon.tsx';
+import { Menu } from './ui/menu.tsx';
 import { Tabs } from './ui/tabs.tsx';
 import { focusTitle, TopBar } from './ui/top-bar.tsx';
 import { UndoNotice, type UndoOffer } from './ui/undo-notice.tsx';
@@ -35,20 +36,23 @@ import { UpdateNotice } from './update-notice.tsx';
 type TabView = 'list' | 'jobs';
 type View = TabView | 'job' | 'form' | 'result' | 'report' | 'jobReport' | 'settings';
 /**
- * `jobId` is the job being looked at, or the one the questions were reached from. `from` is the
- * list the settings were opened on.
+ * `jobId` is the job being looked at, or the one the room was reached from. `from` is the list the
+ * settings were opened on.
  *
- * `onResult` marks the screens of a saved room opened on its result: the result stands right on the
- * list or job, and questions opened from it stand on the result. `incomplete` marks the questions of
- * a saved room that had no result to open on.
+ * A saved room's result stands right on the list or job. `editing` marks questions opened from it,
+ * which stand on it; other questions stand on the list or job, and saving puts the result there.
  */
 type Entry = {
   view: View;
   jobId?: string | undefined;
   from?: TabView | undefined;
-  onResult?: boolean | undefined;
-  incomplete?: boolean | undefined;
+  editing?: boolean | undefined;
 };
+
+/** What was changed on the questions and not saved, and how it all was before the change. */
+type Draft = { room: Room; name: string; start: string };
+
+const snapshot = (room: Room, name: string) => JSON.stringify([room, name]);
 
 const floorPlan = (
   <>
@@ -71,36 +75,57 @@ export function App() {
   const text = useMessages(appMessages);
   const roomsText = useMessages(roomsMessages);
   const jobsText = useMessages(jobsMessages);
+  // The room on the result, kept as it is changed there once it is saved.
   const [room, setRoom] = useState(NEW_ROOM);
+  const [draft, setDraft] = useState<Draft>();
+  // Set by a press of "Save", after which refused fields are explained.
   const [asked, setAsked] = useState(false);
-  const [{ view, jobId, from, onResult, incomplete }, setScreen] = useState<Entry>({
-    view: 'list',
-  });
+  const [entry, setScreen] = useState<Entry>({ view: 'list' });
+  const { view, jobId, from, editing } = entry;
   const [stored, setStored] = useState(loadRooms);
-  // The saved room being worked on, whose changes are kept as they are made.
+  // The saved room being worked on.
   const [openId, setOpenId] = useState<string>();
   const [failed, setFailed] = useState(false);
   // Offered until the next change to what is saved, on whatever screen.
   const [undo, setUndo] = useState<UndoOffer>();
   // The room or job just brought back, which takes the focus.
   const [restored, setRestored] = useState<string>();
-  // Names typed and not yet saved, kept while other screens are visited.
-  const [roomDraft, setRoomDraft] = useState('');
+  // A job's name typed and not yet saved, kept while other screens are visited.
   const [jobDraft, setJobDraft] = useState('');
   // Set after leaving the list, so that coming back to it moves the focus.
   const [left, setLeft] = useState(false);
-  // Counts presses of the main button, to move to the first refused field on each.
+  // Counts refused presses of "Save", to move to the first refused field on each.
   const [refusals, setRefusals] = useState(0);
-  // Set while going to the questions from a button that is then gone.
-  const [entering, setEntering] = useState(false);
+  // Where the focus goes on reaching the questions.
+  const [entering, setEntering] = useState<'title' | 'level'>();
+  // Set while asking whether to throw away what was typed.
+  const [leaving, setLeaving] = useState(false);
   const result = roomResult(room, language);
   const name = stored.rooms.find((saved) => saved.id === openId)?.name;
   const job = stored.jobs.find((saved) => saved.id === jobId);
+  // What the questions show.
+  const form = draft ?? { room, name: name ?? '' };
+  const answers = roomResult(form.room, language);
+  const unsaved =
+    view === 'form' && draft !== undefined && snapshot(draft.room, draft.name) !== draft.start;
+  // The entry of questions with unsaved changes, read when the browser goes back from them.
+  const guard = useRef<Entry | undefined>(undefined);
+  guard.current = unsaved ? entry : undefined;
 
   useEffect(() => {
     // A reload empties the form, so an entry left from before no longer has its screen.
     history.replaceState(null, '');
-    const follow = () => setScreen(currentEntry());
+    const follow = () => {
+      // The browser has already left: return to the questions, and ask.
+      if (guard.current) {
+        history.pushState(guard.current, '');
+        setLeaving(true);
+        return;
+      }
+      setDraft(undefined);
+      setLeaving(false);
+      setScreen(currentEntry());
+    };
     window.addEventListener('popstate', follow);
     return () => window.removeEventListener('popstate', follow);
   }, []);
@@ -109,11 +134,16 @@ export function App() {
     document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [refusals]);
 
-  // The button pressed is gone with its screen: leave the focus on the level that is chosen.
+  // The button pressed is gone with its screen. A more precise level is where the focus stays.
   useLayoutEffect(() => {
     if (!entering || view !== 'form') return;
-    document.querySelector<HTMLInputElement>(`input[value="${room.level}"]`)?.focus();
-    setEntering(false);
+    if (entering === 'title') focusTitle();
+    else {
+      document
+        .querySelector<HTMLInputElement>(`input[type="radio"][value="${form.room.level}"]`)
+        ?.focus();
+    }
+    setEntering(undefined);
   }, [entering, view]);
 
   useLayoutEffect(() => {
@@ -125,13 +155,6 @@ export function App() {
     else focusTitle();
     setRestored(undefined);
   }, [restored]);
-
-  // Answers refused after "Edit" leave no result to return to: go on to the list or job.
-  useLayoutEffect(() => {
-    if (view === 'result' && onResult && !result.ok) {
-      goBack(job ? { view: 'job', jobId } : { view: 'list' });
-    }
-  }, [view, onResult, result.ok]);
 
   function kept(ok: boolean) {
     if (ok) setUndo(undefined);
@@ -160,33 +183,71 @@ export function App() {
   // Returns to the screen before this one, which is `entry`.
   function goBack(entry: Entry) {
     const from = currentEntry().view;
+    guard.current = undefined;
+    setDraft(undefined);
     setScreen(entry);
     if (from === view) history.back();
+  }
+
+  // Shows the questions, with nothing typed and nothing yet refused.
+  function showForm(entry: Omit<Entry, 'view'>, focus: 'title' | 'level' = 'title') {
+    setDraft(undefined);
+    setAsked(false);
+    setEntering(focus);
+    show({ view: 'form', ...entry });
   }
 
   // Takes up a room and shows its first screen, from the list or job on screen.
   function enter(next: Room, id?: string) {
     setRoom(next);
     setOpenId(id);
-    setAsked(false);
-    setRoomDraft('');
     const origin = view === 'job' ? jobId : undefined;
     if (id !== undefined && roomResult(next, language).ok) {
-      show({ view: 'result', jobId: origin, onResult: true });
-    } else {
-      setEntering(true);
-      show({ view: 'form', jobId: origin, incomplete: id !== undefined });
-    }
+      show({ view: 'result', jobId: origin });
+    } else showForm({ jobId: origin });
   }
 
   function open(saved: SavedRoom) {
     enter(translateRoom(saved.room, saved.language, language), saved.id);
   }
 
-  function save(newName: string) {
-    const id = addRoom({ name: newName, language, room, jobId: job?.id });
+  function type(next: Room, newName: string) {
+    setDraft({ room: next, name: newName, start: draft?.start ?? snapshot(form.room, form.name) });
+  }
+
+  function save() {
+    setAsked(true);
+    const newName = form.name.trim();
+    if (!answers.ok || newName === '') {
+      setRefusals(refusals + 1);
+      return;
+    }
+    let id = openId;
+    let next = form.room;
+    let ok: boolean;
+    if (id === undefined) {
+      id = addRoom({ name: newName, language, room: next, jobId: job?.id });
+      ok = id !== undefined;
+    } else {
+      // These are answered on the result, not here: keep what it has.
+      const { hoursPerDay, daysPerMonth, voltage } = room;
+      next = { ...next, hoursPerDay, daysPerMonth, voltage };
+      ok = updateRoom(id, { name: newName, language, room: next });
+    }
+    kept(ok);
+    // Left on the questions, with what was typed, when the device did not keep it.
+    if (!ok) return;
     setOpenId(id);
-    kept(id !== undefined);
+    setRoom(next);
+    // Questions opened from a result go back to it.
+    if (editing) goBack({ view: 'result', jobId });
+    else {
+      // The result takes the place of the questions, so that back leaves the room.
+      const entry: Entry = { view: 'result', jobId };
+      history.replaceState(entry, '');
+      setDraft(undefined);
+      setScreen(entry);
+    }
   }
 
   function remove({ id, name }: SavedRoom) {
@@ -231,41 +292,20 @@ export function App() {
   const renameARoom = (id: string, newName: string) => kept(updateRoom(id, { name: newName }));
   const moveRoom = (id: string, to: string | undefined) => kept(updateRoom(id, { jobId: to }));
 
-  function submit() {
-    setAsked(true);
-    if (!result.ok) {
-      setRefusals(refusals + 1);
-      return;
-    }
-    // Questions opened from a result go back to it.
-    if (onResult) {
-      goBack({ view: 'result', jobId, onResult });
-      return;
-    }
-    // A saved room's result takes the place of its questions, so that back leaves the room.
-    const entry: Entry = { view: 'result', jobId, onResult: incomplete };
-    if (incomplete) history.replaceState(entry, '');
-    else history.pushState(entry, '');
-    setScreen(entry);
-  }
-
-  // The questions, from the result: below it, or on top when the room was opened on the result.
-  function ask() {
-    setEntering(true);
-    if (onResult) show({ view: 'form', jobId, onResult });
-    else goBack({ view: 'form', jobId });
-  }
+  // The questions, from the result.
+  const ask = () => showForm({ jobId, editing: true });
 
   function refine() {
-    changeRoom({ ...room, level: room.level === 'quick' ? 'detailed' : 'full' });
-    ask();
+    const next: Room = { ...room, level: room.level === 'quick' ? 'detailed' : 'full' };
+    showForm({ jobId, editing: true }, 'level');
+    // Not a change the person typed: leaving it as it is asks nothing.
+    setDraft({ room: next, name: name ?? '', start: snapshot(next, name ?? '') });
   }
 
-  // Empties the form for another room: a saved one is left as it is.
+  // Empties what is open: a saved room is left as it is.
   function clear() {
     setOpenId(undefined);
     setRoom(NEW_ROOM);
-    setAsked(false);
   }
 
   // What is on screen, which is not `view` when its job or result is gone.
@@ -302,13 +342,9 @@ export function App() {
         ? { view: 'jobs' }
         : screen === 'jobReport'
           ? { view: 'job', jobId }
-          : screen === 'result'
-            ? onResult
-              ? origin
-              : { view: 'form', jobId }
-            : screen === 'report' || (view === 'form' && onResult)
-              ? { view: 'result', jobId, onResult }
-              : origin;
+          : screen === 'report' || (view === 'form' && editing)
+            ? { view: 'result', jobId }
+            : origin;
 
   // Rooms is home: its tab goes back to it, so that switching tabs never piles up history.
   function selectTab(next: TabView) {
@@ -327,7 +363,7 @@ export function App() {
         key={`${screen}:${jobId}`}
         title={title}
         backLabel={text.back}
-        onBack={previous && (() => goBack(previous))}
+        onBack={previous && (() => (unsaved ? setLeaving(true) : goBack(previous)))}
         settingsLabel={text.settings}
         onSettings={tab && (() => show({ view: 'settings', from: tab }))}
         action={
@@ -387,11 +423,9 @@ export function App() {
           factors={result.factors}
           room={room}
           onRoomChange={changeRoom}
-          onReport={() => show({ view: 'report', jobId, onResult })}
+          onReport={() => show({ view: 'report', jobId })}
           onRefine={room.level === 'full' ? undefined : refine}
-        >
-          <SaveRoom name={name} draft={roomDraft} onDraft={setRoomDraft} onSave={save} />
-        </Result>
+        />
       ) : screen === 'report' && result.ok ? (
         <Report
           name={name}
@@ -401,15 +435,15 @@ export function App() {
           room={room}
         />
       ) : (
-        <>
-          {name !== undefined && <p class="result-note">{roomsText.autosaved}</p>}
-          <RoomForm
-            room={room}
-            onChange={changeRoom}
-            invalid={asked && !result.ok ? result.invalid : []}
-            onSubmit={submit}
-          />
-        </>
+        <RoomForm
+          name={form.name}
+          onName={(next) => type(form.room, next)}
+          nameError={asked && form.name.trim() === '' ? roomsText.nameMissing : undefined}
+          room={form.room}
+          onChange={(next) => type(next, form.name)}
+          invalid={asked && !answers.ok ? answers.invalid : []}
+          onSubmit={save}
+        />
       )}
       {(tab || screen === 'job' || screen === 'form' || failed || undo) && (
         <div class="bottom-bar">
@@ -419,7 +453,12 @@ export function App() {
             </p>
           )}
           <UndoNotice offer={undo} undoLabel={roomsText.undo} />
-          {screen === 'form' && <SeeSize />}
+          {screen === 'form' && (
+            <>
+              <Estimate result={answers} />
+              <SaveRoom />
+            </>
+          )}
           {screen === 'list' && (
             <Button icon="add" onClick={() => enter(NEW_ROOM)}>
               {roomsText.newRoom}
@@ -449,6 +488,25 @@ export function App() {
             />
           )}
         </div>
+      )}
+      {leaving && previous && (
+        <Menu
+          title={roomsText.discardTitle}
+          closeLabel={roomsText.keepEditing}
+          onClose={() => setLeaving(false)}
+        >
+          <Button
+            icon="remove"
+            danger
+            variant="secondary"
+            onClick={() => {
+              setLeaving(false);
+              goBack(previous);
+            }}
+          >
+            {roomsText.discard}
+          </Button>
+        </Menu>
       )}
     </main>
   );

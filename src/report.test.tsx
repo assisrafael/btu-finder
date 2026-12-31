@@ -5,6 +5,13 @@ import { LanguageProvider } from './i18n.tsx';
 import { ROOMS_KEY } from './rooms.storage.ts';
 import { chooseLanguage } from './test-language.ts';
 
+// "Save" on the questions, giving a name to a room that has none.
+function save() {
+  const name = screen.getByLabelText<HTMLInputElement>(/^(Nome do ambiente|Room name)$/);
+  if (name.value === '') fireEvent.input(name, { target: { value: 'Sem nome' } });
+  fireEvent.click(screen.getByRole('button', { name: /^(Salvar|Save)$/ }));
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -29,17 +36,14 @@ function askQ1() {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Ver o tamanho');
+  save();
 }
 
 test('reports a saved room with its answers, figures, warning and estimate note', () => {
   askQ1();
-  press('Salvar');
-  type('Nome do ambiente', 'Sala');
-  press('Salvar ambiente');
   press('Compartilhar');
 
-  expect(screen.getByRole('heading', { level: 2, name: 'Sala' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 2, name: 'Sem nome' })).toBeTruthy();
   expect(value('Nível de detalhe')).toBe('Rápido');
   expect(value('Área do ambiente (m²)')).toBe('16,9');
   expect(value('Tamanho recomendado')).toBe('12.000 BTU/h');
@@ -54,11 +58,8 @@ test('reports a saved room with its answers, figures, warning and estimate note'
 test('lists the defaults used at the detailed level, in the chosen language', () => {
   askQ1();
   press('Deixar mais preciso');
-  press('Ver o tamanho');
-  press('Salvar');
   type('Nome do ambiente', 'Sala');
-  press('Salvar ambiente');
-  press('Voltar');
+  press('Salvar');
   press('Voltar');
   chooseLanguage('English');
   press('Sala');
@@ -85,7 +86,7 @@ test('prints, and sends the report as text where the device can share', async ()
 
   press('Compartilhar');
   const { text } = share.mock.calls[0]![0] as { text: string };
-  expect(text).toContain('Ambiente sem nome');
+  expect(text).toContain('Sem nome');
   expect(text).toContain('Tamanho recomendado: 12.000 BTU/h');
   expect(text).toContain('Apenas valores típicos');
   await Promise.resolve();
@@ -109,11 +110,8 @@ function saveInJob(name: string) {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
-  press('Ver o tamanho');
-  press('Salvar');
   type('Nome do ambiente', name);
-  press('Salvar ambiente');
-  press('Voltar');
+  press('Salvar');
   press('Voltar');
 }
 

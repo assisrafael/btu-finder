@@ -1,4 +1,3 @@
-import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Size } from './calc/sizes.ts';
 import { Cost } from './cost.tsx';
@@ -21,20 +20,9 @@ type Props = {
   onReport: () => void;
   /** Absent when the room is already at the full level. */
   onRefine?: (() => void) | undefined;
-  /** The button that saves the room, beside the one that shares it. */
-  children?: ComponentChildren;
 };
 
-export function Result({
-  total,
-  size,
-  factors,
-  room,
-  onRoomChange,
-  onReport,
-  onRefine,
-  children,
-}: Props) {
+export function Result({ total, size, factors, room, onRoomChange, onReport, onRefine }: Props) {
   const { language } = useLanguage();
   const text = useMessages(resultMessages);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -66,7 +54,6 @@ export function Result({
         <p class="result-note">{text.estimate}</p>
       </Card>
       <div class="result-actions">
-        {children}
         <Button variant="secondary" icon="share" onClick={onReport}>
           {text.share}
         </Button>
