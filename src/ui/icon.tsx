@@ -1,8 +1,8 @@
 const drawings = {
   edit: <path d="M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19zM14 7l3 3" />,
   remove: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
-  addToJob: <path d="M3 6h6l2 2h10v11H3zM12 11v5M9.5 13.5h5" />,
-  takeOut: <path d="M3 6h6l2 2h10v11H3zM9.5 13.5h5" />,
+  move: <path d="M4 12h11M11 7l5 5-5 5M20 4v16" />,
+  check: <path d="M5 12l5 5 9-10" />,
   add: <path d="M12 5v14M5 12h14" />,
   save: <path d="M6 3h12v18l-6-4-6 4z" />,
   share: (

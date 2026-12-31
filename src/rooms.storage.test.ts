@@ -3,7 +3,6 @@ import { locationsMessages } from './locations.messages.ts';
 import {
   addLocation,
   loadLocations,
-  loadRooms,
   LOCATION_KEY,
   moveRoom,
   rememberLocation,
@@ -170,11 +169,4 @@ test('never writes over jobs that are not a list, or a value that cannot be read
     expect(removeLocation('home').ok).toBe(false);
     expect(text()).toBe(value);
   }
-});
-
-test('leaves what the current screens read as it was', () => {
-  save([room('1')], jobs);
-  loadLocations();
-  expect(loadRooms().jobs).toEqual(jobs);
-  expect(loadRooms().rooms[0]!.jobId).toBeUndefined();
 });

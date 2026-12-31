@@ -1,4 +1,4 @@
-/** The totals of the rooms of a job: the sums of each room's own figures. */
+/** The totals of the rooms of a location: the sums of each room's own figures. */
 import type { MonthlyEstimate, RunningCost } from './cost.ts';
 import type { Size } from './sizes.ts';
 
@@ -8,7 +8,7 @@ export interface RoomFigures {
   cost: RunningCost;
 }
 
-export interface JobTotals {
+export interface LocationTotals {
   /** BTU/h to buy. */
   capacity: number;
   /** Rooms with no size, which are in no total. */
@@ -25,7 +25,7 @@ const add = (values: readonly MonthlyEstimate[]): MonthlyEstimate => ({
   cost: values.reduce((sum, value) => sum + Math.round(value.cost * 100), 0) / 100,
 });
 
-export function jobTotals(rooms: readonly RoomFigures[]): JobTotals {
+export function locationTotals(rooms: readonly RoomFigures[]): LocationTotals {
   const sized = rooms.filter((room) => room.size !== null);
   const estimates = sized.flatMap((room) => (room.cost.status === 'estimated' ? [room.cost] : []));
   return {

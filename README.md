@@ -18,24 +18,24 @@ conventional unit; the electricity price typed there is kept on the device. The 
 typical circuit breaker and wire for the recommended size at 127, 220 or 380 V, or says that there is
 no reliable figure.
 
-The first screen lists the saved rooms (tabs at the bottom switch between rooms and jobs). Tapping a
-room opens its result (or its questions, while answers are missing or refused). "Edit" opens the
-questions again, to change the name and the answers; they are kept when "Save" is tapped, and leaving
-with unsaved changes asks whether to discard them. Hours, days and voltage changed on the result are
-saved as they are changed. A room's "⋯" menu renames it, adds it to a job or takes it out, and
-deletes it, with an offer to undo that lasts until the next change. Rooms are kept on the device only
-(`localStorage`, format in `src/rooms.storage.ts`).
+The main screen shows one location (a home or other property) at a time: its name, which opens the
+list of locations, the gear for Settings, the number of rooms, the total capacity to buy, the total
+monthly use and cost, inverter and conventional apart, and the location's rooms. "New room" creates a
+room in that location. Tapping a room opens its result (or its questions, while answers are missing
+or refused). "Edit" opens the questions again, to change the name and the answers; they are kept when
+"Save" is tapped, and leaving with unsaved changes asks whether to discard them. Hours, days and
+voltage changed on the result are saved as they are changed. A room's "⋯" menu renames it, moves it
+to another location and deletes it, with an offer to undo that lasts until the next change. Rooms are
+kept on the device only (`localStorage`, format in `src/rooms.storage.ts`).
 
 "Share" on the result opens a report of the room, with every answer used and every figure, to print or save
 as PDF with the browser, or to send as text where the device can share.
 
-Saved rooms can be grouped into jobs, one per client or property. The jobs list has a "New job"
-button, and each job's "⋯" menu renames or deletes it. A job shows the number of rooms, the total
-capacity to buy, the total monthly use and cost, inverter and conventional apart, and its rooms, each
-with the same menu as on the rooms list. "Add room" starts a new room in the job or adds a saved one
-that is in none. A room belongs to at most one job, and deleting a job keeps its rooms. Deleting a job
-or a room can be undone until the next change; undoing a job puts its rooms back in it. A job also
-opens one report, with its totals followed by every room, to print or send the same way.
+The list of locations shows each one with its number of rooms and total capacity, and has "Add
+location", which asks for a name and switches to the new one. The app reopens on the last location
+used. There is always at least one location: the first is called "My home" until renamed. "Share
+report" opens a report of the location on screen, with its totals followed by every room, to print or
+send the same way as a room's.
 
 Everything runs in the browser: there is no server, account or analytics.
 
@@ -75,7 +75,7 @@ in `public/icons/`: the PNG files are rendered from the SVG files next to them.
 
 The app is in Portuguese (Brazil) or English. On first open it follows the phone's preferred
 language, with Portuguese for any language other than those two. The language is changed in Settings,
-opened by the gear on the rooms and jobs lists, and that choice is kept on the device. Each
+opened by the gear on the main screen, and that choice is kept on the device. Each
 screen's texts go in its own `*.messages.ts` file, declared with `defineMessages` (`src/i18n.tsx`):
 a text missing in either language fails the type check. Read and write numbers with
 `src/numbers.ts`, which follows the language.

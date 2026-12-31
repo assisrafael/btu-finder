@@ -118,7 +118,7 @@ test('keeps every answer on reopening and on going to a simpler level, in both l
   first.unmount();
 
   renderApp();
-  expect(page()).toContain('20 m² · 24.000 BTU/h');
+  expect(page()).toContain('20 m² · Completo24.000 BTU/h');
   chooseLanguage('English');
   press('Escritório');
   press('Edit');

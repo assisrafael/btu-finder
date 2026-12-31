@@ -25,7 +25,11 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const choose = (name: string | RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
 const checked = (name: string | RegExp) =>
   screen.getByRole<HTMLInputElement>('radio', { name }).checked;
-const listed = () => [...document.querySelectorAll('.room-details')].map((p) => p.textContent);
+const listed = () =>
+  [...document.querySelectorAll('.room-card')].map(
+    (card) =>
+      `${card.querySelector('.room-details')!.textContent} · ${card.querySelector('.card-size')!.textContent}`,
+  );
 const stored = () => JSON.parse(localStorage.getItem(ROOMS_KEY)!);
 
 // Example Q1 of docs/CALCULATIONS.md: 12,000 BTU/h.
@@ -39,15 +43,15 @@ function saveQ1(name = 'Quarto') {
 
 test('lists a saved room with area, level and capacity after reopening', () => {
   const first = renderApp();
-  expect(screen.getByText('Nenhum ambiente salvo neste aparelho.')).toBeTruthy();
+  expect(screen.getByText('Este imóvel não tem ambientes.')).toBeTruthy();
   saveQ1();
   first.unmount();
   renderApp();
   expect(screen.getByRole('heading', { name: 'Quarto' })).toBeTruthy();
-  expect(listed()).toEqual(['16,9 m² · 12.000 BTU/h']);
+  expect(listed()).toEqual(['16,9 m² · Rápido · 12.000 BTU/h']);
 
   chooseLanguage('English');
-  expect(listed()).toEqual(['16.9 m² · 12,000 BTU/h']);
+  expect(listed()).toEqual(['16.9 m² · Quick · 12,000 BTU/h']);
 });
 
 test('asks for a name before saving', () => {
@@ -112,7 +116,7 @@ test('starting another room leaves the saved one as it was', () => {
   type('Área do ambiente (m²)', '30');
   press('Voltar');
   press('Descartar');
-  expect(listed()).toEqual(['16,9 m² · 12.000 BTU/h']);
+  expect(listed()).toEqual(['16,9 m² · Rápido · 12.000 BTU/h']);
 });
 
 const backToList = () => {
@@ -166,43 +170,11 @@ test('closes the menu without doing anything, by its button or Escape', () => {
   expect(localStorage.getItem(ROOMS_KEY)).toBe(before);
 });
 
-test('says there is no job yet', () => {
-  renderApp();
-  saveQ1();
-  backToList();
-  menu('Quarto');
-  expect(screen.getByText(/Nenhuma obra ainda/)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Adicionar a uma obra' })).toBeNull();
-});
-
-test('puts a room into one of the jobs and takes it out', () => {
-  renderApp();
-  saveQ1();
-  backToList();
-  press('Obras');
-  press('Nova obra');
-  type('Nome da obra', 'Casa');
-  press('Criar obra');
-  press('Voltar');
-  press('Ambientes');
-
-  menu('Quarto');
-  press('Adicionar a uma obra');
-  press('Casa');
-  expect(stored().rooms[0].jobId).toBe(stored().jobs[0].id);
-
-  menu('Quarto');
-  expect(screen.getByText('Obra: Casa')).toBeTruthy();
-  press('Tirar da obra');
-  expect(stored().rooms[0]).not.toHaveProperty('jobId');
-});
-
 test('deletes at once, and undo restores the room as it was, in its place', () => {
   renderApp();
   saveThree();
   const data = stored();
-  data.jobs = [{ id: 'j', name: 'Casa' }];
-  Object.assign(data.rooms[1], { jobId: 'j', extra: 'kept' });
+  Object.assign(data.rooms[1], { extra: 'kept' });
   localStorage.setItem(ROOMS_KEY, JSON.stringify(data));
 
   menu('B');
@@ -224,9 +196,9 @@ test('keeps the undo offer on other screens, until the next change', () => {
   saveThree();
   menu('A');
   press('Apagar');
-  press('Obras');
+  press('Ajustes');
   expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
-  press('Ambientes');
+  press('Voltar');
   press('B');
   expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
   press('Editar');
@@ -254,7 +226,8 @@ test('skips an entry it cannot read and keeps it, and unknown data, when writing
   renderApp();
   expect(screen.getByText(/Não foi possível ler/)).toBeTruthy();
   saveQ1();
-  expect(stored().jobs).toEqual([1]);
+  // The new room's location is added beside the entry that cannot be read.
+  expect(stored().jobs).toEqual([{ id: 'home', name: '' }, 1]);
   expect(stored().rooms.slice(0, 2)).toEqual([null, broken]);
   expect(stored().rooms).toHaveLength(3);
 });

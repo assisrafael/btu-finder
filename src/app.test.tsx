@@ -12,7 +12,7 @@ function save() {
   fireEvent.click(screen.getByRole('button', { name: /^(Salvar|Save)$/ }));
 }
 
-// The app opens on the saved rooms: go on to the questions.
+// The app opens on a location: go on to the questions.
 const renderApp = () => {
   const view = render(
     <LanguageProvider>
@@ -24,39 +24,25 @@ const renderApp = () => {
 };
 
 const title = () => screen.getByRole('heading', { level: 1 }).textContent;
-const tab = (name: string) => screen.queryByRole('button', { name });
+const button = (name: string) => screen.queryByRole('button', { name });
 
-test('opens on the rooms, with a tab for each list and no arrow', () => {
+test('opens on the location, with no tabs and no arrow', () => {
   render(
     <LanguageProvider>
       <App />
     </LanguageProvider>,
   );
-  expect(title()).toBe('Ambientes');
-  expect(tab('Ambientes')!.getAttribute('aria-current')).toBe('page');
-  expect(tab('Voltar')).toBeNull();
-  // The icons are decorative: each tab is still named by its label alone.
-  for (const name of ['Ambientes', 'Obras']) {
-    expect(tab(name)!.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
-  }
-
-  const { length } = history;
-  press('Obras');
-  expect(title()).toBe('Obras');
-  expect(tab('Obras')!.getAttribute('aria-current')).toBe('page');
-  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
-  press('Obras');
-  expect(history.length).toBe(length + 1);
-  press('Ambientes');
-  expect(title()).toBe('Ambientes');
+  expect(title()).toBe('Minha casa');
+  expect(button('Voltar')).toBeNull();
+  expect(screen.queryByRole('navigation')).toBeNull();
 });
 
-test('names each screen below the tabs, with an arrow and no tabs', () => {
+test('names a new room, with an arrow and no gear', () => {
   renderApp();
   expect(title()).toBe('Novo ambiente');
-  expect(tab('Obras')).toBeNull();
+  expect(button('Ajustes')).toBeNull();
   press('Voltar');
-  expect(title()).toBe('Ambientes');
+  expect(title()).toBe('Minha casa');
 });
 
 const type = (label: string | RegExp, value: string) =>
@@ -161,10 +147,10 @@ test('a new room starts from the defaults', () => {
 });
 
 test.each([
-  ['en-US', 'en', 'Rooms'],
-  ['pt-BR', 'pt-BR', 'Ambientes'],
-  ['pt-PT', 'pt-BR', 'Ambientes'],
-  ['es-ES', 'pt-BR', 'Ambientes'],
+  ['en-US', 'en', 'My home'],
+  ['pt-BR', 'pt-BR', 'Minha casa'],
+  ['pt-PT', 'pt-BR', 'Minha casa'],
+  ['es-ES', 'pt-BR', 'Minha casa'],
 ])('with no earlier choice, a phone set to %s opens in %s', (phone, language, heading) => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(phone);
   render(
@@ -185,27 +171,21 @@ test('a language already chosen is kept, whatever the phone is set to', () => {
   expect(title()).toBe('Novo ambiente');
 });
 
-test('the gear on the rooms and on the jobs opens Settings, which alone has the choice', () => {
+test('the gear on the main screen opens Settings, which alone has the choice', () => {
   render(
     <LanguageProvider>
       <App />
     </LanguageProvider>,
   );
-  for (const list of ['Ambientes', 'Obras']) {
-    press(list);
-    expect(screen.queryByRole('radio')).toBeNull();
-    press('Ajustes');
-    expect(title()).toBe('Ajustes');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
-    expect(tab('Ajustes')).toBeNull();
-    expect(tab('Obras')).toBeNull();
-    expect(screen.getAllByRole('radio')).toHaveLength(2);
-    press('Voltar');
-    expect(title()).toBe(list);
-  }
-  press('Ambientes');
+  expect(screen.queryByRole('radio')).toBeNull();
+  press('Ajustes');
+  expect(title()).toBe('Ajustes');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  expect(button('Ajustes')).toBeNull();
+  expect(screen.getAllByRole('radio')).toHaveLength(2);
+  press('Voltar');
+  expect(title()).toBe('Minha casa');
   press('Novo ambiente');
-  expect(tab('Ajustes')).toBeNull();
   expect(screen.queryByRole('radio', { name: 'English' })).toBeNull();
 });
 
@@ -219,7 +199,7 @@ test('switching to English changes all text at once and stays after reopening', 
   expect(title()).toBe('Settings');
   screen.getByRole('group', { name: 'Language' });
   press('Back');
-  expect(title()).toBe('Rooms');
+  expect(title()).toBe('My home');
   press('New room');
   screen.getByLabelText('Room area (m²)');
   for (const name of ['Save', 'Back']) screen.getByRole('button', { name });
@@ -369,7 +349,7 @@ test('explains refused detailed answers, which the quick level does not ask', ()
   expect(card()).toContain('12.000 BTU/h');
 });
 
-// A room saved on this device, in the job "Casa".
+// A room saved on this device, in the location "Casa".
 function storeRoom(area: string) {
   const room = { level: 'quick', area, people: '2', devices: '2', strongSun: false };
   localStorage.setItem(
@@ -396,35 +376,21 @@ const deviceBack = () =>
   });
 const arrowBack = () => press('Voltar');
 
-const origins = [
-  ['Rooms', () => {}, 'Ambientes'],
-  [
-    'a job',
-    () => {
-      press('Obras');
-      press('Casa');
-    },
-    'Casa',
-  ],
-] as const;
-
 describe.each([
   ['the arrow', arrowBack],
   ["the device's back button", deviceBack],
 ])('with %s', (_, back) => {
-  test.each(origins)('a saved room opened from %s is left in one step', async (_, go, origin) => {
+  test('leaves a saved room in one step', async () => {
     storeRoom('16,9');
-    go();
     press('Sala');
     expect(answer().textContent).toBe('Compre este tamanho');
     expect(document.activeElement).toBe(answer());
     await back();
-    expect(title()).toBe(origin);
+    expect(title()).toBe('Casa');
   });
 
-  test.each(origins)('edits a saved room opened from %s', async (_, go, origin) => {
+  test('edits a saved room', async () => {
     storeRoom('16,9');
-    go();
     press('Sala');
     press('Editar');
     await back();
@@ -440,36 +406,31 @@ describe.each([
     await back();
     expect(card()).toContain('BTU/h');
     await back();
-    expect(title()).toBe(origin);
+    expect(title()).toBe('Casa');
   });
 
-  test.each(origins)(
-    'leaves for %s after discarding an edit that leaves no result',
-    async (_, go, origin) => {
-      storeRoom('16,9');
-      go();
-      press('Sala');
-      press('Editar');
-      type('Área do ambiente (m²)', '');
-      await back();
-      press('Descartar');
-      await vi.waitFor(() => expect(answer().textContent).toBe('Compre este tamanho'));
-      await back();
-      // The history ends there too, not only the screen.
-      await vi.waitFor(() => expect(history.state?.view ?? 'list').toMatch(/^(list|job)$/));
-      expect(title()).toBe(origin);
-    },
-  );
+  test('leaves after discarding an edit that leaves no result', async () => {
+    storeRoom('16,9');
+    press('Sala');
+    press('Editar');
+    type('Área do ambiente (m²)', '');
+    await back();
+    press('Descartar');
+    await vi.waitFor(() => expect(answer().textContent).toBe('Compre este tamanho'));
+    await back();
+    // The history ends there too, not only the screen.
+    await vi.waitFor(() => expect(history.state?.view ?? 'main').toBe('main'));
+    expect(title()).toBe('Casa');
+  });
 
-  test.each(origins)('opens an incomplete room from %s on the questions', async (_, go, origin) => {
+  test('opens an incomplete room on the questions', async () => {
     storeRoom('');
-    go();
     press('Sala');
     expect(value('Área do ambiente (m²)')).toBe('');
     type('Área do ambiente (m²)', '16,9');
     save();
     expect(card()).toContain('12.000 BTU/h');
     await back();
-    expect(title()).toBe(origin);
+    expect(title()).toBe('Casa');
   });
 });
