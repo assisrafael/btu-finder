@@ -90,7 +90,7 @@ function describeBack(way: string, back: () => unknown) {
     expect(title()).toBe('Sala');
     expect(stored().rooms[0].room.area).toBe('16,9');
     await back();
-    expect(title()).toBe('Ambientes');
+    expect(title()).toBe('Minha casa');
   });
 
   test(`asks nothing when an untouched form is left by ${way}`, async () => {
@@ -103,7 +103,7 @@ function describeBack(way: string, back: () => unknown) {
     expect(asked()).toBeNull();
     expect(stored().rooms[0].room.level).toBe('quick');
     await back();
-    expect(title()).toBe('Ambientes');
+    expect(title()).toBe('Minha casa');
   });
 }
 
@@ -119,18 +119,18 @@ test('saves a new name and answers from "Edit", and returns to the details', asy
   expect(stored().rooms[0].room.area).toBe('30');
   await vi.waitFor(() => expect(history.state?.view).toBe('result'));
   await deviceBack();
-  expect(title()).toBe('Ambientes');
+  expect(title()).toBe('Minha casa');
 });
 
 test('leaves a new room in one step back, or keeps none when it is discarded', async () => {
   saveQ1();
   await deviceBack();
-  expect(title()).toBe('Ambientes');
+  expect(title()).toBe('Minha casa');
 
   press('Novo ambiente');
   type('Nome do ambiente', 'Outro');
   arrowBack();
   press('Descartar');
-  expect(title()).toBe('Ambientes');
+  expect(title()).toBe('Minha casa');
   expect(stored().rooms).toHaveLength(1);
 });

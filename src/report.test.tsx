@@ -105,8 +105,7 @@ test('offers printing alone where the device cannot share', () => {
   expect(screen.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeTruthy();
 });
 
-function saveInJob(name: string) {
-  press('Adicionar ambiente');
+function saveRoom(name: string) {
   press('Novo ambiente');
   type('Área do ambiente (m²)', '16,9');
   type(/aparelhos/, '2');
@@ -115,7 +114,7 @@ function saveInJob(name: string) {
   press('Voltar');
 }
 
-test('reports a job: date, the totals of the screen and each room, in both languages', () => {
+test('reports a location: its name, date, the totals of the screen and each room, in both languages', () => {
   const share = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal('navigator', { share });
   render(
@@ -123,19 +122,15 @@ test('reports a job: date, the totals of the screen and each room, in both langu
       <App />
     </LanguageProvider>,
   );
-  press('Obras');
-  press('Nova obra');
-  type('Nome da obra', 'Casa');
-  press('Criar obra');
-  expect(screen.queryByRole('button', { name: 'Compartilhar ou imprimir' })).toBeNull();
-  for (const name of ['A', 'B', 'C']) saveInJob(name);
-  press('Compartilhar ou imprimir');
+  expect(screen.queryByRole('button', { name: 'Compartilhar relatório' })).toBeNull();
+  for (const name of ['A', 'B', 'C']) saveRoom(name);
+  press('Compartilhar relatório');
 
-  expect(screen.getByRole('heading', { level: 2, name: 'Casa' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 2, name: 'Minha casa' })).toBeTruthy();
   expect(value('Data')).toBeTruthy();
   expect(value('Ambientes')).toBe('3');
   expect(value('Capacidade total a comprar')).toBe('36.000 BTU/h');
-  // The totals come first: these are the figures the job screen shows.
+  // The totals come first: these are the figures the location's screen shows.
   expect(value('Inverter: Consumo (kWh)')).toBe('174');
   expect(value('Convencional: Custo')?.replaceAll('\u00a0', ' ')).toBe('R$ 306,93');
   const rooms = [...document.querySelectorAll('.report-room')];
@@ -152,21 +147,20 @@ test('reports a job: date, the totals of the screen and each room, in both langu
 
   press('Compartilhar');
   const { text } = share.mock.calls[0]![0] as { text: string };
-  expect(text).toContain('Relatório da obra\nCasa');
+  expect(text).toContain('Relatório do imóvel\nMinha casa');
   expect(text).toContain('Capacidade total a comprar: 36.000 BTU/h');
   expect(text).toContain('\n\nC\nNível de detalhe: Rápido');
 
   press('Voltar');
-  press('Voltar');
   chooseLanguage('English');
-  press('Casa');
-  press('Share or print');
-  expect(report()).toContain('Job report');
+  press('Share report');
+  expect(report()).toContain('Location report');
+  expect(screen.getByRole('heading', { level: 2, name: 'My home' })).toBeTruthy();
   expect(value('Total capacity to buy')).toBe('36,000 BTU/h');
   expect(value('Room area (m²)')).toBe('16.9');
 
   press('Back');
-  expect(screen.getByRole('button', { name: 'Share or print' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Share report' })).toBeTruthy();
 });
 
 test('marks a room with incomplete answers, giving it no figures', () => {
@@ -191,9 +185,7 @@ test('marks a room with incomplete answers, giving it no figures', () => {
       <App />
     </LanguageProvider>,
   );
-  press('Obras');
-  press('Loja');
-  press('Compartilhar ou imprimir');
+  press('Compartilhar relatório');
 
   const room = document.querySelector('.report-room')!;
   expect(room.textContent).toContain('Respostas incompletas');

@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import { estimateRunningCost } from './cost.ts';
-import { jobTotals } from './totals.ts';
+import { locationTotals } from './totals.ts';
 
 test('adds the figures each room shows, to the cent', () => {
   const room = { size: 12000, cost: estimateRunningCost(12000) } as const;
-  expect(jobTotals([room, room, room])).toEqual({
+  expect(locationTotals([room, room, room])).toEqual({
     capacity: 36000,
     unsized: 0,
     uncosted: 0,
@@ -17,7 +17,7 @@ test('adds the figures each room shows, to the cent', () => {
 
 test('counts the rooms it leaves out', () => {
   expect(
-    jobTotals([
+    locationTotals([
       { size: null, cost: estimateRunningCost(null) },
       { size: 9000, cost: estimateRunningCost(9000, { hoursPerDay: 25 }) },
     ]),

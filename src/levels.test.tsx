@@ -40,8 +40,8 @@ const full: Room = {
   wallColour: 'dark',
 };
 
-/** Opens a job holding the rooms. */
-function openJob(...list: [name: string, room: Room][]) {
+/** Opens a location holding the rooms. */
+function openLocation(...list: [name: string, room: Room][]) {
   localStorage.setItem(
     ROOMS_KEY,
     JSON.stringify({
@@ -61,8 +61,6 @@ function openJob(...list: [name: string, room: Room][]) {
       <App />
     </LanguageProvider>,
   );
-  press(/^(Obras|Jobs)$/);
-  press('Casa');
 }
 
 /** As on a device where the language was chosen before. The rooms were typed in Portuguese. */
@@ -72,7 +70,7 @@ const chosen = (language: string) =>
 const languages = [
   {
     language: 'Português',
-    open: 'Compartilhar ou imprimir',
+    open: 'Compartilhar relatório',
     levels: ['Rápido', 'Detalhado', 'Completo'],
     small: '12.000 BTU/h',
     capacity: '48.000 BTU/h',
@@ -122,7 +120,7 @@ const languages = [
   },
   {
     language: 'English',
-    open: 'Share or print',
+    open: 'Share report',
     levels: ['Quick', 'Detailed', 'Full'],
     small: '12,000 BTU/h',
     capacity: '48,000 BTU/h',
@@ -172,9 +170,9 @@ const languages = [
   },
 ];
 
-test.each(languages)('shows a job mixing all three levels in $language', (expected) => {
+test.each(languages)('shows a location mixing all three levels in $language', (expected) => {
   chosen(expected.language);
-  openJob(['A', quick], ['B', detailed], ['C', full]);
+  openLocation(['A', quick], ['B', detailed], ['C', full]);
 
   const [first, second, third] = expected.levels;
   expect(texts('.room-card .room-details')).toEqual([
@@ -182,7 +180,7 @@ test.each(languages)('shows a job mixing all three levels in $language', (expect
     `16${expected.language === 'English' ? '.' : ','}9 m² · ${second}`,
     `20 m² · ${third}`,
   ]);
-  const sizes = texts('.job-room-size');
+  const sizes = texts('.card-size');
   expect(sizes).toEqual([expected.small, expected.small, expected.size]);
   expect(texts('.summary dd')).toEqual(['3', expected.capacity]);
 
@@ -199,7 +197,7 @@ test.each(languages)('shows a job mixing all three levels in $language', (expect
 
 test.each(languages)('reports a full-load room on its own in $language', (expected) => {
   chosen(expected.language);
-  openJob(['C', full]);
+  openLocation(['C', full]);
   press('C');
   press(/^(Compartilhar|Share)$/);
 
@@ -212,7 +210,7 @@ test.each([
   ['English', 'What is under the tiles?', 'Plaster ceiling'],
 ])('lists what is under the tiles of a roof in %s', (language, label, answer) => {
   chosen(language);
-  openJob(['C', { ...full, roof: 'uninsulatedRoof', underRoof: 'plaster' }]);
-  press(language === 'English' ? 'Share or print' : 'Compartilhar ou imprimir');
+  openLocation(['C', { ...full, roof: 'uninsulatedRoof', underRoof: 'plaster' }]);
+  press(language === 'English' ? 'Share report' : 'Compartilhar relatório');
   expect(rows(document.querySelector('.report-room')!)).toContainEqual([label, answer]);
 });

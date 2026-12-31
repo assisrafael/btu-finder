@@ -1,7 +1,10 @@
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, Ref } from 'preact';
 
 type Props = {
   title: string;
+  /** Set where the name is a button that opens a sheet. */
+  onTitle?: (() => void) | undefined;
+  titleRef?: Ref<HTMLButtonElement>;
   /** Read for the arrow. */
   backLabel: string;
   /** Absent on the top-level screens, which have no arrow. */
@@ -24,7 +27,24 @@ export function TopBar({ title, backLabel, onBack, settingsLabel, onSettings, ..
           </svg>
         </button>
       )}
-      <h1 tabIndex={-1}>{title}</h1>
+      <h1 tabIndex={-1}>
+        {props.onTitle ? (
+          <button
+            ref={props.titleRef}
+            type="button"
+            class="title-button"
+            aria-haspopup="dialog"
+            onClick={props.onTitle}
+          >
+            <span>{title}</span>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        ) : (
+          title
+        )}
+      </h1>
       {onSettings && (
         <button
           type="button"

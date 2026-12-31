@@ -5,21 +5,21 @@ import { estimateRunningCost, DEFAULT_COST_INPUTS } from './calc/cost.ts';
 import { DEFAULT_VOLTAGE, suggestCircuit } from './calc/electrical.ts';
 import type { Size } from './calc/sizes.ts';
 import { thermalDefaults } from './calc/thermal.ts';
-import { jobTotals, type JobTotals } from './calc/totals.ts';
+import { locationTotals, type LocationTotals } from './calc/totals.ts';
 import { costMessages } from './cost.messages.ts';
 import { loadPrice } from './cost.tsx';
 import { electricalMessages } from './electrical.messages.ts';
 import { fullMessages } from './full.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
-import { jobsMessages } from './jobs.messages.ts';
-import { roomFigures } from './jobs.tsx';
+import { locationsMessages } from './locations.messages.ts';
+import { roomFigures } from './locations.tsx';
 import { formatNumber, parseNumber } from './numbers.ts';
 import { reportMessages } from './report.messages.ts';
 import { resultMessages } from './result.messages.ts';
 import { roomMessages } from './room.messages.ts';
 import { roomResult, translateRoom, type FactorId, type Level, type Room } from './room.ts';
 import { roomsMessages } from './rooms.messages.ts';
-import type { SavedJob, SavedRoom } from './rooms.storage.ts';
+import type { SavedRoom } from './rooms.storage.ts';
 import { Actions, Button } from './ui/button.tsx';
 
 type Row = readonly [label: string, value: string];
@@ -336,9 +336,9 @@ export function Report({ name, room, ...result }: Props) {
   );
 }
 
-/** The figures of the job screen, as rows. */
-function totalsSection(count: number, totals: JobTotals, language: Language): Section {
-  const text = jobsMessages[language];
+/** The figures of the location's screen, as rows. */
+function totalsSection(count: number, totals: LocationTotals, language: Language): Section {
+  const text = locationsMessages[language];
   const costText = costMessages[language];
   const { monthly } = totals;
   return {
@@ -361,24 +361,23 @@ function totalsSection(count: number, totals: JobTotals, language: Language): Se
   };
 }
 
-type JobProps = {
-  job: SavedJob;
+type LocationProps = {
+  name: string;
+  /** The rooms of the location. */
   rooms: readonly SavedRoom[];
 };
 
-/** The job's totals and each of its rooms as one document. */
-export function JobReport({ job, rooms }: JobProps) {
+/** A location's totals and each of its rooms as one document. */
+export function LocationReport({ name: title, rooms }: LocationProps) {
   const { language } = useLanguage();
   const text = useMessages(reportMessages);
   const roomText = useMessages(roomMessages);
   const { incomplete } = useMessages(roomsMessages);
   const price = loadPrice();
 
-  const members = rooms
-    .filter((saved) => saved.jobId === job.id)
-    .map((saved) => ({ saved, ...roomFigures(saved, price) }));
+  const members = rooms.map((saved) => ({ saved, ...roomFigures(saved, price) }));
   const date = today(language);
-  const totals = totalsSection(members.length, jobTotals(members), language);
+  const totals = totalsSection(members.length, locationTotals(members), language);
   const reports = members.map(({ saved }) => {
     const room = translateRoom(saved.room, saved.language, language);
     const result = roomResult(room, language);
@@ -390,8 +389,8 @@ export function JobReport({ job, rooms }: JobProps) {
 
   return (
     <ReportDocument
-      kind={text.jobTitle}
-      title={job.name}
+      kind={text.locationTitle}
+      title={title}
       blocks={[
         line(date),
         sectionText(totals),
