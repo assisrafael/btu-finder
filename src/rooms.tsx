@@ -15,13 +15,14 @@ type ListProps = {
   /** Set when coming back to the list, to take a screen reader and the view to it. */
   focus: boolean;
   onNew: () => void;
+  onJobs: () => void;
   onOpen: (saved: SavedRoom) => void;
   onRename: (id: string, name: string) => void;
   onRemove: (id: string) => void;
 };
 
 /** The first screen: the rooms saved on this device. */
-export function RoomList({ rooms, unreadable, focus, onNew, ...actions }: ListProps) {
+export function RoomList({ rooms, unreadable, focus, onNew, onJobs, ...actions }: ListProps) {
   const text = useMessages(roomsMessages);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = () => {
@@ -58,6 +59,9 @@ export function RoomList({ rooms, unreadable, focus, onNew, ...actions }: ListPr
       )}
       <Actions>
         <Button onClick={onNew}>{text.newRoom}</Button>
+        <Button variant="secondary" onClick={onJobs}>
+          {text.jobs}
+        </Button>
       </Actions>
     </>
   );

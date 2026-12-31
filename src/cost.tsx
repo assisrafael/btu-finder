@@ -17,7 +17,7 @@ const isPossiblePrice = (price: number) =>
   estimateRunningCost(9000, { price }).status === 'estimated';
 
 // Storage may be blocked or full: the app then works and forgets the price.
-function loadPrice(): number {
+export function loadPrice(): number {
   try {
     const price = Number(localStorage.getItem(PRICE_KEY) ?? NaN);
     if (isPossiblePrice(price)) return price;
