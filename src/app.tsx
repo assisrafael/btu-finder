@@ -1,28 +1,43 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { appMessages } from './app.messages.ts';
 import { useLanguage, useMessages, type Language } from './i18n.tsx';
+import { jobsMessages } from './jobs.messages.ts';
+import { JobList, JobScreen } from './jobs.tsx';
 import { LanguageSwitch } from './language-switch.tsx';
+import { Report } from './report.tsx';
 import { Result } from './result.tsx';
 import { NEW_ROOM, roomResult, translateRoom, type Room } from './room.ts';
 import { RoomForm } from './room.tsx';
 import { roomsMessages } from './rooms.messages.ts';
-import { addRoom, loadRooms, removeRoom, updateRoom, type SavedRoom } from './rooms.storage.ts';
+import {
+  addJob,
+  addRoom,
+  loadRooms,
+  removeJob,
+  removeRoom,
+  renameJob,
+  updateRoom,
+  type SavedRoom,
+} from './rooms.storage.ts';
 import { RoomList, SaveRoom } from './rooms.tsx';
 import { Header } from './ui/header.tsx';
 import { UpdateNotice } from './update-notice.tsx';
 
-type View = 'list' | 'form' | 'result';
+type View = 'list' | 'jobs' | 'job' | 'form' | 'result' | 'report';
+/** `jobId` is the job being looked at, or the one the questions were reached from. */
+type Entry = { view: View; jobId?: string | undefined };
 
 // Each screen after the list has a history entry, so the device's back button returns from it.
-const entryView = (): View => (history.state as { view?: View } | null)?.view ?? 'list';
+const currentEntry = (): Entry => (history.state as Entry | null) ?? { view: 'list' };
 
 export function App() {
   const { language, setLanguage } = useLanguage();
   const text = useMessages(appMessages);
   const roomsText = useMessages(roomsMessages);
+  const jobsText = useMessages(jobsMessages);
   const [room, setRoom] = useState(NEW_ROOM);
   const [asked, setAsked] = useState(false);
-  const [view, setView] = useState<View>('list');
+  const [{ view, jobId }, setScreen] = useState<Entry>({ view: 'list' });
   const [stored, setStored] = useState(loadRooms);
   // The saved room being worked on, whose changes are kept as they are made.
   const [openId, setOpenId] = useState<string>();
@@ -35,11 +50,12 @@ export function App() {
   const [entering, setEntering] = useState(false);
   const result = roomResult(room, language);
   const name = stored.rooms.find((saved) => saved.id === openId)?.name;
+  const job = stored.jobs.find((saved) => saved.id === jobId);
 
   useEffect(() => {
     // A reload empties the form, so an entry left from before no longer has its screen.
     history.replaceState(null, '');
-    const follow = () => setView(entryView());
+    const follow = () => setScreen(currentEntry());
     window.addEventListener('popstate', follow);
     return () => window.removeEventListener('popstate', follow);
   }, []);
@@ -70,29 +86,35 @@ export function App() {
     setLanguage(next);
   }
 
+  function show(entry: Entry) {
+    history.pushState(entry, '');
+    setScreen(entry);
+    setFailed(false);
+    setLeft(true);
+    window.scrollTo(0, 0);
+  }
+
+  // Returns to the screen before this one, which is `entry`.
+  function goBack(entry: Entry) {
+    const from = currentEntry().view;
+    setScreen(entry);
+    if (from === view) history.back();
+  }
+
   function enter(next: Room, id?: string) {
     setRoom(next);
     setOpenId(id);
     setAsked(false);
-    setFailed(false);
-    setLeft(true);
     setEntering(true);
-    history.pushState({ view: 'form' }, '');
-    setView('form');
-    window.scrollTo(0, 0);
+    show({ view: 'form', jobId: view === 'job' ? jobId : undefined });
   }
 
   function open(saved: SavedRoom) {
     enter(translateRoom(saved.room, saved.language, language), saved.id);
   }
 
-  function list() {
-    setView('list');
-    if (entryView() !== 'list') history.back();
-  }
-
   function save(newName: string) {
-    const id = addRoom({ name: newName, language, room });
+    const id = addRoom({ name: newName, language, room, jobId: job?.id });
     setOpenId(id);
     kept(id !== undefined);
   }
@@ -103,19 +125,30 @@ export function App() {
     kept(ok);
   }
 
+  function createJob(newName: string) {
+    const id = addJob(newName);
+    kept(id !== undefined);
+    if (id !== undefined) show({ view: 'job', jobId: id });
+  }
+
+  function deleteJob(id: string) {
+    const ok = removeJob(id);
+    kept(ok);
+    if (ok) goBack({ view: 'jobs' });
+  }
+
   function submit() {
     setAsked(true);
     if (!result.ok) {
       setRefusals(refusals + 1);
       return;
     }
-    history.pushState({ view: 'result' }, '');
-    setView('result');
+    history.pushState({ view: 'result', jobId }, '');
+    setScreen({ view: 'result', jobId });
   }
 
   function back() {
-    setView('form');
-    if (entryView() === 'result') history.back();
+    goBack({ view: 'form', jobId });
   }
 
   function refine() {
@@ -141,10 +174,34 @@ export function App() {
           rooms={stored.rooms}
           unreadable={stored.unreadable}
           focus={left}
+          onJobs={() => show({ view: 'jobs' })}
           onNew={() => enter(NEW_ROOM)}
           onOpen={open}
           onRename={(id, newName) => kept(updateRoom(id, { name: newName }))}
           onRemove={remove}
+        />
+      ) : view === 'jobs' || (view === 'job' && !job) ? (
+        <JobList
+          jobs={stored.jobs}
+          rooms={stored.rooms}
+          unreadable={stored.jobsUnreadable}
+          onCreate={createJob}
+          onOpen={(id) => show({ view: 'job', jobId: id })}
+          onBack={() => goBack({ view: 'list' })}
+        />
+      ) : view === 'job' && job ? (
+        <JobScreen
+          key={job.id}
+          job={job}
+          jobs={stored.jobs}
+          rooms={stored.rooms}
+          onNewRoom={() => enter(NEW_ROOM)}
+          onOpenRoom={open}
+          onAdd={(id) => kept(updateRoom(id, { jobId: job.id }))}
+          onTakeOut={(id) => kept(updateRoom(id, { jobId: undefined }))}
+          onRename={(newName) => kept(renameJob(job.id, newName))}
+          onRemove={() => deleteJob(job.id)}
+          onBack={() => goBack({ view: 'jobs' })}
         />
       ) : view === 'result' && result.ok ? (
         <Result
@@ -154,10 +211,20 @@ export function App() {
           room={room}
           onRoomChange={changeRoom}
           onBack={back}
+          onReport={() => show({ view: 'report', jobId })}
           onRefine={room.level === 'quick' ? refine : undefined}
         >
           <SaveRoom name={name} onSave={save} />
         </Result>
+      ) : view === 'report' && result.ok ? (
+        <Report
+          name={name}
+          total={result.total}
+          size={result.size}
+          factors={result.factors}
+          room={room}
+          onBack={() => goBack({ view: 'result', jobId })}
+        />
       ) : (
         <>
           {name !== undefined && (
@@ -172,7 +239,8 @@ export function App() {
             invalid={asked && !result.ok ? result.invalid : []}
             onSubmit={submit}
             onClear={clear}
-            onList={list}
+            onList={() => goBack(job ? { view: 'job', jobId } : { view: 'list' })}
+            listLabel={job && jobsText.backToJob}
           />
         </>
       )}

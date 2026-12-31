@@ -3,8 +3,9 @@ import { languages, type Language } from './i18n.tsx';
 import { roomMessages } from './room.messages.ts';
 import type { Room } from './room.ts';
 
-// The version is inside the value, as `{ version, rooms }`. A later format raises it and reads this
-// one. A field or an entry that this version does not know is written back as it was found.
+// The version is inside the value, as `{ version, rooms, jobs }`. A later format raises it and reads
+// this one. A field or an entry that this version does not know is written back as it was found.
+// `jobs` and a room's `jobId` were added without raising it: rooms saved before have neither.
 export const ROOMS_KEY = 'btu-finder:rooms';
 const VERSION = 1;
 
@@ -15,6 +16,14 @@ export interface SavedRoom {
   /** The language the answers were typed in, which their decimal marks depend on. */
   language: Language;
   room: Room;
+  /** The job the room belongs to. One that matches no job counts as none. */
+  jobId?: string | undefined;
+}
+
+/** Rooms kept together, of one client or property. Its rooms point to it by `jobId`. */
+export interface SavedJob {
+  id: string;
+  name: string;
 }
 
 type Data = Record<string, unknown>;
@@ -71,8 +80,13 @@ const isSavedRoom = (value: unknown): value is Data & SavedRoom =>
   languages.some((language) => language === value.language) &&
   isRoom(value.room);
 
+const isSavedJob = (value: unknown): value is Data & SavedJob =>
+  isData(value) && isText(value.id) && isText(value.name);
+
+type Stored = Data & { rooms: unknown[] };
+
 /** `undefined` when storage is blocked or holds something this version cannot read. */
-function read(): (Data & { rooms: unknown[] }) | undefined {
+function read(): Stored | undefined {
   try {
     const text = localStorage.getItem(ROOMS_KEY);
     if (text === null) return { version: VERSION, rooms: [] };
@@ -90,42 +104,96 @@ function read(): (Data & { rooms: unknown[] }) | undefined {
  * Applies a change to what is stored now, so that another open window loses nothing. What cannot
  * be read is never written over. Returns whether the change was kept.
  */
-function write(change: (entries: unknown[]) => unknown[] | undefined): boolean {
+function write(change: (data: Stored) => Stored | undefined): boolean {
   const data = read();
-  const rooms = data && change(data.rooms);
-  if (!rooms) return false;
+  const next = data && change(data);
+  if (!next) return false;
   try {
-    localStorage.setItem(ROOMS_KEY, JSON.stringify({ ...data, rooms }));
+    localStorage.setItem(ROOMS_KEY, JSON.stringify(next));
     return true;
   } catch {
     return false;
   }
 }
 
-/** The rooms that can be read, and whether anything stored could not be. */
-export function loadRooms(): { rooms: SavedRoom[]; unreadable: boolean } {
+/** The rooms and jobs that can be read, and whether anything stored could not be. */
+export function loadRooms(): {
+  rooms: SavedRoom[];
+  unreadable: boolean;
+  jobs: SavedJob[];
+  jobsUnreadable: boolean;
+} {
   const data = read();
-  if (!data) return { rooms: [], unreadable: true };
+  if (!data) return { rooms: [], unreadable: true, jobs: [], jobsUnreadable: true };
   const rooms = data.rooms.filter(isSavedRoom);
-  return { rooms, unreadable: rooms.length < data.rooms.length };
+  const entries = data.jobs ?? [];
+  const jobs = Array.isArray(entries) ? entries.filter(isSavedJob) : [];
+  return {
+    rooms,
+    unreadable: rooms.length < data.rooms.length,
+    jobs,
+    jobsUnreadable: !Array.isArray(entries) || jobs.length < entries.length,
+  };
 }
+
+// `crypto.randomUUID` is missing when the app is served over plain HTTP.
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /** Returns the new room's id, or `undefined` when it could not be saved. */
 export function addRoom(saved: Omit<SavedRoom, 'id'>): string | undefined {
-  // `crypto.randomUUID` is missing when the app is served over plain HTTP.
-  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  return write((entries) => [...entries, { id, ...saved }]) ? id : undefined;
+  const id = newId();
+  return write((data) => ({ ...data, rooms: [...data.rooms, { id, ...saved }] })) ? id : undefined;
 }
 
 /** Fails for a room that is no longer stored. */
 export function updateRoom(id: string, change: Partial<Omit<SavedRoom, 'id'>>): boolean {
-  return write((entries) => {
-    const index = entries.findIndex((entry) => isSavedRoom(entry) && entry.id === id);
+  return write((data) => {
+    const index = data.rooms.findIndex((entry) => isSavedRoom(entry) && entry.id === id);
     if (index < 0) return undefined;
-    return entries.with(index, { ...(entries[index] as Data), ...change });
+    const rooms = data.rooms.with(index, { ...(data.rooms[index] as Data), ...change });
+    return { ...data, rooms };
   });
 }
 
 export function removeRoom(id: string): boolean {
-  return write((entries) => entries.filter((entry) => !(isData(entry) && entry.id === id)));
+  return write((data) => ({
+    ...data,
+    rooms: data.rooms.filter((entry) => !(isData(entry) && entry.id === id)),
+  }));
+}
+
+/** Changes the stored jobs, unless what is there is not a list, which is never written over. */
+function writeJobs(change: (jobs: unknown[], data: Stored) => Stored | undefined): boolean {
+  return write((data) => {
+    const jobs = data.jobs ?? [];
+    return Array.isArray(jobs) ? change(jobs, data) : undefined;
+  });
+}
+
+/** Returns the new job's id, or `undefined` when it could not be saved. */
+export function addJob(name: string): string | undefined {
+  const id = newId();
+  return writeJobs((jobs, data) => ({ ...data, jobs: [...jobs, { id, name }] })) ? id : undefined;
+}
+
+/** Fails for a job that is no longer stored. */
+export function renameJob(id: string, name: string): boolean {
+  return writeJobs((jobs, data) => {
+    const index = jobs.findIndex((entry) => isSavedJob(entry) && entry.id === id);
+    if (index < 0) return undefined;
+    return { ...data, jobs: jobs.with(index, { ...(jobs[index] as Data), name }) };
+  });
+}
+
+/** Deletes the job and keeps its rooms, which then belong to none. */
+export function removeJob(id: string): boolean {
+  return writeJobs((jobs, data) => ({
+    ...data,
+    jobs: jobs.filter((entry) => !(isData(entry) && entry.id === id)),
+    rooms: data.rooms.map((entry) => {
+      if (!isData(entry) || entry.jobId !== id) return entry;
+      const { jobId: _, ...room } = entry;
+      return room;
+    }),
+  }));
 }
