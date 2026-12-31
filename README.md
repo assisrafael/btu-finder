@@ -33,7 +33,10 @@ as PDF with the browser, or to send as text where the device can share.
 
 The list of locations shows each one with its number of rooms and total capacity, and has "Add
 location", which asks for a name and switches to the new one. The app reopens on the last location
-used. There is always at least one location: the first is called "My home" until renamed. "Share
+used. Each location's "⋯" menu renames it and deletes it. Deleting asks first, removes the location
+and its rooms, and cannot be undone. There is always at least one location, so the last one cannot be
+deleted: the first is called "My home" until renamed. With more than five locations the list has a
+search field, which matches names ignoring capitals and accents. "Share
 report" opens a report of the location on screen, with its totals followed by every room, to print or
 send the same way as a room's.
 

@@ -269,3 +269,118 @@ test('draws an icon beside each action, without changing its name', () => {
   openDrawer();
   expect(drawn('Adicionar imóvel')).toBe(true);
 });
+
+/** The "⋯" menu of a location in the list, which is opened first. */
+function manage(location: string) {
+  openDrawer();
+  press(`Opções: ${location}`);
+}
+
+test('renames a location in the list, on the main screen and in its report', () => {
+  renderApp();
+  saveQ1('Quarto');
+  manage('Minha casa');
+  press('Renomear');
+  type('Nome do imóvel', ' ');
+  press('Salvar nome');
+  expect(screen.getByText('Dê um nome ao imóvel.')).toBeTruthy();
+  type('Nome do imóvel', 'Praia');
+  press('Salvar nome');
+
+  expect(drawer()).toEqual(['Praia1 ambiente · 12.000 BTU/h']);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Opções: Praia' }));
+  press('Fechar');
+  expect(title()).toBe('Praia');
+  press('Compartilhar relatório');
+  expect(title()).toBe('Praia');
+  expect(document.querySelector('.report')!.textContent).toContain('Praia');
+});
+
+test('keeps the first location named in the language when its name is left as it was', () => {
+  renderApp();
+  manage('Minha casa');
+  press('Renomear');
+  press('Salvar nome');
+  expect(localStorage.getItem(ROOMS_KEY)).toBeNull();
+});
+
+test('does not delete the only location', () => {
+  renderApp();
+  manage('Minha casa');
+  expect(button('Apagar')).toBeNull();
+  expect(screen.getByText(/único imóvel/)).toBeTruthy();
+});
+
+test('asks before deleting a location, then removes it and its rooms only', () => {
+  save(
+    [savedRoom('Sala', 'a'), savedRoom('Loja 1', 'b')],
+    [
+      { id: 'a', name: 'Ana' },
+      { id: 'b', name: 'Bia' },
+    ],
+  );
+  renderApp();
+  const before = stored();
+  manage('Ana');
+  press('Apagar');
+  expect(screen.getByText(/ambientes deste imóvel também são apagados/)).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }));
+  press('Cancelar');
+  expect(stored()).toEqual(before);
+  expect(drawer()).toHaveLength(2);
+
+  press('Opções: Ana');
+  press('Apagar');
+  press('Apagar');
+  expect(stored().jobs).toEqual([{ id: 'b', name: 'Bia' }]);
+  expect(stored().rooms).toEqual([savedRoom('Loja 1', 'b')]);
+  expect(drawer()).toEqual(['Bia1 ambiente · 12.000 BTU/h']);
+  expect(document.activeElement).toBe(listed('Bia'));
+  press('Fechar');
+  expect(title()).toBe('Bia');
+  expect(names()).toEqual(['Loja 1']);
+  expect(localStorage.getItem(LOCATION_KEY)).toBe('b');
+});
+
+test('stays on the location on screen when another is deleted, ending the offer to undo', () => {
+  renderApp();
+  addLocation('Loja');
+  saveQ1('Quarto');
+  menu('Quarto');
+  press('Apagar');
+  choose('Minha casa');
+  expect(button('Desfazer')).toBeTruthy();
+  manage('Loja');
+  press('Apagar');
+  press('Apagar');
+  press('Fechar');
+  expect(title()).toBe('Minha casa');
+  expect(button('Desfazer')).toBeNull();
+  expect(stored().rooms).toEqual([]);
+});
+
+const many = (count: number) =>
+  ['São Paulo', 'Ana', 'Bia', 'Caio', 'Duda', 'Eva']
+    .slice(0, count)
+    .map((name) => ({ id: name, name }));
+
+test('searches more than five locations, ignoring capitals and accents', () => {
+  save([], many(6));
+  renderApp();
+  openDrawer();
+  expect(document.activeElement).toBe(listed('São Paulo'));
+  type('Buscar imóvel', 'sao');
+  expect(drawer()).toEqual(['São Paulo0 ambientes · 0 BTU/h']);
+  type('Buscar imóvel', ' ÁNA ');
+  expect(drawer()).toEqual(['Ana0 ambientes · 0 BTU/h']);
+  type('Buscar imóvel', 'xyz');
+  expect(drawer()).toEqual([]);
+  expect(screen.getByText('Nenhum imóvel com esse nome.')).toBeTruthy();
+});
+
+test('has no search field with five locations', () => {
+  save([], many(5));
+  renderApp();
+  openDrawer();
+  expect(screen.queryByLabelText('Buscar imóvel')).toBeNull();
+});

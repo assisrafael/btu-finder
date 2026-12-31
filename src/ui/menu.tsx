@@ -47,11 +47,13 @@ type Props = {
   onClose: () => void;
   /** Changes when the contents are replaced, to move the focus to the new ones. */
   step?: string;
+  /** Puts the focus on the close button, where the other choice cannot be taken back. */
+  focusClose?: boolean;
   children: ComponentChildren;
 };
 
 /** A sheet at the bottom of the screen, over an inert page. It is shown while it is rendered. */
-export function Menu({ title, closeLabel, onClose, step, children }: Props) {
+export function Menu({ title, closeLabel, onClose, step, focusClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -61,8 +63,13 @@ export function Menu({ title, closeLabel, onClose, step, children }: Props) {
     return () => element.close();
   }, []);
 
+  // The one marked `data-focus`, or else the first.
   useLayoutEffect(() => {
-    dialog.current!.querySelector<HTMLElement>('.menu-body :is(input, button)')?.focus();
+    const body = dialog.current!.querySelector('.menu-body')!;
+    const target =
+      body.querySelector<HTMLElement>('[data-focus]') ??
+      body.querySelector<HTMLElement>('input, button');
+    target?.focus();
   }, [step]);
 
   return (
@@ -86,7 +93,12 @@ export function Menu({ title, closeLabel, onClose, step, children }: Props) {
         </h2>
         <div class="menu-body">
           {children}
-          <button type="button" class="button button-secondary" onClick={onClose}>
+          <button
+            type="button"
+            class="button button-secondary"
+            data-focus={focusClose || undefined}
+            onClick={onClose}
+          >
             {closeLabel}
           </button>
         </div>
