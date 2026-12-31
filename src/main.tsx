@@ -1,5 +1,11 @@
 import { render } from 'preact';
 import { App } from './app.tsx';
+import { LanguageProvider } from './i18n.tsx';
 import './app.css';
 
-render(<App />, document.getElementById('app')!);
+render(
+  <LanguageProvider>
+    <App />
+  </LanguageProvider>,
+  document.getElementById('app')!,
+);

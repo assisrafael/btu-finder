@@ -25,6 +25,13 @@ pnpm check      # formatting, code style, types, tests and build (what CI runs)
 pnpm format     # fix formatting
 ```
 
+## Languages
+
+The app is in Portuguese (Brazil) until English is chosen; the choice is kept on the device. Each
+screen's texts go in its own `*.messages.ts` file, declared with `defineMessages` (`src/i18n.tsx`):
+a text missing in either language fails the type check. Read and write numbers with
+`src/numbers.ts`, which follows the language.
+
 ## Style
 
 Shared controls are in `src/ui/`, and styles and colours in `src/app.css`; the theme follows the

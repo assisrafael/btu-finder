@@ -1,20 +1,27 @@
 import { useState } from 'preact/hooks';
+import { appMessages } from './app.messages.ts';
+import { useLanguage, useMessages, type Language } from './i18n.tsx';
+import { LanguageSwitch } from './language-switch.tsx';
+import { translateNumber } from './numbers.ts';
 import { Actions, Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
 import { Header } from './ui/header.tsx';
 import { Segmented } from './ui/segmented.tsx';
 
-const YES_NO = [
-  { value: 'no', label: 'Não' },
-  { value: 'yes', label: 'Sim' },
-] as const;
-
 // A preview of the controls: the quick estimate replaces it.
 export function App() {
+  const { language, setLanguage } = useLanguage();
+  const text = useMessages(appMessages);
   const [area, setArea] = useState('');
   const [strongSun, setStrongSun] = useState<'no' | 'yes'>('no');
   const [asked, setAsked] = useState(false);
+
+  // What was typed is rewritten for the new language, so it keeps meaning the same number.
+  function changeLanguage(next: Language) {
+    setArea(translateNumber(area, language, next));
+    setLanguage(next);
+  }
 
   function clear() {
     setArea('');
@@ -24,26 +31,27 @@ export function App() {
 
   return (
     <main class="screen">
-      <Header
-        kicker="Descubra a capacidade de ar-condicionado, em BTU/h, para o seu ambiente."
-        title="BTU Finder"
-      />
+      <LanguageSwitch legend={text.language} onChange={changeLanguage} />
+      <Header kicker={text.kicker} title="BTU Finder" />
       <Card>
-        <Field label="Área do ambiente (m²)" value={area} onInput={setArea} inputMode="decimal" />
+        <Field label={text.area} value={area} onInput={setArea} inputMode="decimal" />
         <Segmented
-          legend="Bate sol forte no ambiente?"
-          options={YES_NO}
+          legend={text.strongSun}
+          options={[
+            { value: 'no', label: text.no },
+            { value: 'yes', label: text.yes },
+          ]}
           value={strongSun}
           onChange={setStrongSun}
         />
       </Card>
       <Actions>
         <p class="status" role="status">
-          {asked && 'O cálculo ainda não está disponível.'}
+          {asked && text.unavailable}
         </p>
-        <Button onClick={() => setAsked(true)}>Calcular</Button>
+        <Button onClick={() => setAsked(true)}>{text.calculate}</Button>
         <Button variant="secondary" onClick={clear}>
-          Limpar
+          {text.clear}
         </Button>
       </Actions>
     </main>

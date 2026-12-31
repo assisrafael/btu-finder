@@ -2,7 +2,7 @@ import { useId } from 'preact/hooks';
 
 type Props<T extends string> = {
   legend: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; lang?: string }[];
   value: T;
   onChange: (value: T) => void;
 };
@@ -23,7 +23,7 @@ export function Segmented<T extends string>({ legend, options, value, onChange }
               checked={option.value === value}
               onChange={() => onChange(option.value)}
             />
-            <span>{option.label}</span>
+            <span lang={option.lang}>{option.label}</span>
           </label>
         ))}
       </div>
