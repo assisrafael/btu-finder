@@ -8,6 +8,7 @@ import { resultMessages } from './result.messages.ts';
 import type { FactorId, Room } from './room.ts';
 import { Button } from './ui/button.tsx';
 import { Card } from './ui/card.tsx';
+import { Row } from './ui/row.tsx';
 import { Why } from './why.tsx';
 
 type Props = {
@@ -66,9 +67,9 @@ export function Result({ total, size, factors, room, onRoomChange, onReport, onR
         </>
       )}
       {onRefine && (
-        <Button variant="secondary" onClick={onRefine}>
+        <Row icon="tune" class="row-action" onClick={onRefine}>
           {text.refine}
-        </Button>
+        </Row>
       )}
     </>
   );

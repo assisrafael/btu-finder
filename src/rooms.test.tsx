@@ -108,6 +108,19 @@ test('refines an opened quick room with no retyping', () => {
   expect(stored().rooms[0].room.level).toBe('detailed');
 });
 
+test('marks what opens something with a drawing and an arrow', () => {
+  renderApp();
+  saveQ1();
+  const marked = (row: Element) =>
+    row.querySelector(':scope > svg.icon:first-child') !== null &&
+    row.querySelector(':scope > svg.icon:last-child') !== null;
+  expect(marked(screen.getByRole('button', { name: 'Deixar mais preciso' }))).toBe(true);
+  press('Voltar');
+  expect(marked(document.querySelector('.room-card')!)).toBe(true);
+  press('Minha casa');
+  expect(marked(document.querySelector('.location')!)).toBe(true);
+});
+
 test('starting another room leaves the saved one as it was', () => {
   renderApp();
   saveQ1();

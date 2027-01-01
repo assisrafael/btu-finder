@@ -5,6 +5,7 @@ import { roomsMessages } from './rooms.messages.ts';
 import type { SavedRoom } from './rooms.storage.ts';
 import { Button } from './ui/button.tsx';
 import { Field } from './ui/field.tsx';
+import { Icon } from './ui/icon.tsx';
 import { Menu, MenuButton, useMenu } from './ui/menu.tsx';
 
 /** A location with the name it is shown by. */
@@ -22,7 +23,7 @@ type ItemProps = {
 type CardProps = ItemProps & {
   /** The line under the name. */
   details: string;
-  /** Shown between the name and the menu button. */
+  /** Shown beside the name, or under it where they do not fit side by side. */
   children?: ComponentChildren;
 };
 
@@ -34,25 +35,29 @@ export function RoomCard({ saved, details, children, onOpen, ...actions }: CardP
   return (
     <>
       <section class="card card-surface room-card">
-        <div class="room-card-text">
-          <h3 class="room-name">
-            <button
-              type="button"
-              class="room-open"
-              data-card={saved.id}
-              onClick={() => onOpen(saved)}
-            >
-              {saved.name}
-            </button>
-          </h3>
-          <p class="room-details">{details}</p>
+        <Icon name="room" />
+        <div class="room-card-main">
+          <div class="room-card-text">
+            <h3 class="room-name">
+              <button
+                type="button"
+                class="room-open"
+                data-card={saved.id}
+                onClick={() => onOpen(saved)}
+              >
+                {saved.name}
+              </button>
+            </h3>
+            <p class="room-details">{details}</p>
+          </div>
+          {children}
         </div>
-        {children}
         <MenuButton
           buttonRef={menu.button}
           label={`${text.options}: ${saved.name}`}
           onClick={menu.show}
         />
+        <Icon name="next" />
       </section>
       {menu.open && <RoomMenu saved={saved} {...actions} onClose={menu.close} />}
     </>

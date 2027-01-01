@@ -16,6 +16,7 @@ import { Card } from './ui/card.tsx';
 import { Field } from './ui/field.tsx';
 import { Icon } from './ui/icon.tsx';
 import { Menu, useMenu } from './ui/menu.tsx';
+import { Row } from './ui/row.tsx';
 import { focusTitle } from './ui/top-bar.tsx';
 
 /** What a saved room adds to its location, worked from its answers each time: nothing is stored. */
@@ -260,13 +261,14 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
               const { capacity } = locationTotals(members);
               return (
                 <li key={location.id}>
-                  <button
-                    type="button"
+                  <Row
+                    icon="home"
                     class="location"
-                    aria-current={location.id === currentId ? 'true' : undefined}
+                    current={location.id === currentId}
                     // Rather than the search field, which would bring up the keyboard.
-                    data-focus={location.id === currentId || undefined}
+                    focus={location.id === currentId}
                     onClick={() => actions.onSelect(location.id)}
+                    trailing={location.id === currentId && <Icon name="check" />}
                   >
                     <span class="location-text">
                       <span class="location-name">{location.name}</span>
@@ -274,8 +276,7 @@ export function LocationDrawer({ locations, rooms, currentId, ...actions }: Draw
                         {text.roomCount(members.length)} · {formatNumber(capacity, language)} BTU/h
                       </span>
                     </span>
-                    {location.id === currentId && <Icon name="check" />}
-                  </button>
+                  </Row>
                 </li>
               );
             })}
